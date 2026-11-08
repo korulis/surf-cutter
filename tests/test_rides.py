@@ -2,7 +2,8 @@ from surfcut.config import DEFAULT_ZONE, RideConfig
 from surfcut.rides import find_rides, point_in_polygon
 
 ZONE = [[0, 0.4], [1, 0.4], [1, 1], [0, 1]]  # lower 60% of the frame
-CFG = RideConfig(pre_roll=2, post_roll=2, gap_merge=1.0, min_duration=1.5, stitch_distance=0.2)
+CFG = RideConfig(pre_roll=2, post_roll=2, gap_merge=1.0, min_duration=1.5, max_jump=0.1,
+                 max_speed=0.8)
 
 
 def track(tid, t0, t1, x=0.5, y=0.8, fps=5, dx=0.0):
@@ -34,7 +35,7 @@ def test_single_ride_with_padding():
 def test_people_outside_zone_ignored():
     dets = track(1, 0, 50, y=0.35) + track(2, 10, 20)
     rides = find_rides(dets, ZONE, 100, CFG)
-    assert len(rides) == 1 and rides[0].track_ids == [2]
+    assert len(rides) == 1 and rides[0].start == 10
 
 
 def test_short_gap_merged_long_gap_split():
@@ -49,17 +50,17 @@ def test_min_duration_drops_blips():
     assert [(r.start, r.end) for r in rides] == [(30, 40)]
 
 
-def test_track_fragments_stitched_when_close():
-    dets = track(1, 10, 15, x=0.5) + track(7, 15.6, 22, x=0.52)
+def test_fast_moving_rider_stays_one_ride():
+    # Rider crosses the wave at 0.5 frame widths per second, missed for 0.6 s mid-ride.
+    dets = track(1, 10, 11, x=0.1, dx=0.1) + track(2, 11.6, 13, x=0.9, dx=-0.1)
     rides = find_rides(dets, ZONE, 100, CFG)
     assert len(rides) == 1
-    assert rides[0].track_ids == [1, 7]
-    assert (rides[0].start, rides[0].end) == (10, 22)
+    assert (rides[0].start, rides[0].end) == (10, 13)
 
 
-def test_fragments_far_apart_not_stitched():
+def test_next_surfer_far_away_is_new_ride():
     # Previous surfer flushed out bottom-left, next surfer drops in top-right.
-    dets = track(1, 10, 15, x=0.1, y=0.95) + track(2, 15.4, 25, x=0.9, y=0.5)
+    dets = track(1, 10, 15, x=0.1, y=0.95) + track(2, 15.4, 25, x=0.9, y=0.45)
     rides = find_rides(dets, ZONE, 100, CFG)
     assert len(rides) == 2
 

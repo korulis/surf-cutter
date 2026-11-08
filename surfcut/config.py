@@ -12,21 +12,27 @@ import yaml
 # Default fits the Citywave Vilnius tripod view: the water surface, excluding the
 # back ledge and the side decks where waiting surfers stand or sit.
 DEFAULT_ZONE = [
-    [0.2148, 0.4236],
-    [0.5469, 0.4194],
-    [1.0, 0.8056],
+    [0.15, 0.55],
+    [0.22, 0.50],
+    [0.65, 0.50],
+    [0.80, 0.55],
+    [0.95, 0.62],
+    [1.0, 0.68],
     [1.0, 1.0],
-    [0.0234, 1.0],
+    [0.03, 1.0],
+    [0.09, 0.68],
 ]
 
 
 @dataclass
 class DetectionConfig:
     model: str = "yolo11n.pt"
+    # openvino = ~3x faster on Intel CPUs (model is exported once and cached); torch = plain PyTorch
+    backend: str = "openvino"
     sample_fps: float = 30.0
     conf: float = 0.3
-    imgsz: int = 640
-    tracker: str = "bytetrack.yaml"
+    imgsz: int = 480  # inference size
+    decode_width: int = 640  # frames are decoded at this width (also used for colour crops)
     # Ignore boxes shorter than this fraction of the frame height (heads of swimmers etc.)
     min_box_height: float = 0.0
     zone: list = field(default_factory=lambda: [list(p) for p in DEFAULT_ZONE])
@@ -38,16 +44,17 @@ class RideConfig:
     post_roll: float = 2.0
     gap_merge: float = 1.0
     min_duration: float = 1.5
-    # Max distance (fraction of frame width) between where one track fragment ends
-    # and the next begins for them to be stitched into the same ride.
-    stitch_distance: float = 0.2
+    # A detection continues a ride if its feet are within
+    #   max_jump + max_speed * (seconds since the ride was last seen)
+    # of where the ride was last seen (distances in frame widths).
+    max_jump: float = 0.1
+    max_speed: float = 0.8
 
 
 @dataclass
 class SurferConfig:
     enabled: bool = True
     count: int = 6  # 0 = estimate automatically
-    samples: int = 8  # crops per ride used for the colour signature
 
 
 @dataclass
@@ -88,7 +95,6 @@ ALIASES = {
 FLAG_NAMES = {
     ("surfers", "count"): "--surfer-count",
     ("surfers", "enabled"): "--sort-surfers",
-    ("surfers", "samples"): "--surfer-samples",
     ("cut", "mode"): "--cut-mode",
     ("cut", "jobs"): "--jobs",
 }
@@ -167,6 +173,8 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
             if name.startswith("cfg__") and value is not None:
                 _, section, key = name.split("__", 2)
                 setattr(getattr(cfg, section), key, value)
+    if cfg.detection.backend not in ("openvino", "torch"):
+        raise ValueError("detection.backend must be 'openvino' or 'torch'")
     if cfg.cut.mode not in ("reencode", "copy"):
         raise ValueError("cut.mode must be 'reencode' or 'copy'")
     if len(cfg.detection.zone) < 3:

@@ -8,16 +8,15 @@ from dataclasses import dataclass, field
 
 from .config import RideConfig
 
-# A sample is (t, (x1, y1, x2, y2)) with normalised coordinates.
-Sample = tuple[float, tuple[float, float, float, float]]
+Box = tuple[float, float, float, float]
 
 
 @dataclass
 class Ride:
     start: float  # first time the surfer is seen in the zone
     end: float  # last time the surfer is seen in the zone
-    samples: list[Sample] = field(default_factory=list)
-    track_ids: list[int] = field(default_factory=list)
+    # (t, box, detection index) for every detection assigned to this ride
+    samples: list[tuple[float, Box, int]] = field(default_factory=list)
     clip_start: float = 0.0
     clip_end: float = 0.0
     id: int = 0
@@ -46,65 +45,55 @@ def foot_point(box) -> tuple[float, float]:
     return (x1 + x2) / 2, y2
 
 
-def _segments(samples: list[Sample], gap: float) -> list[list[Sample]]:
-    """Split one track's in-zone samples wherever there is a gap longer than `gap`."""
-    segs: list[list[Sample]] = []
-    for s in sorted(samples):
-        if segs and s[0] - segs[-1][-1][0] <= gap:
-            segs[-1].append(s)
-        else:
-            segs.append([s])
-    return segs
-
-
 def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
                min_box_height: float = 0.0, aspect: float = 16 / 9) -> list[Ride]:
-    """detections: iterable of [t, track_id, x1, y1, x2, y2, conf] (normalised boxes).
+    """detections: list of [t, _, x1, y1, x2, y2, conf] with normalised boxes.
 
-    aspect: frame width / height, so stitch distances are measured in consistent units.
+    A person is "on the wave" when the bottom-centre of their box is inside `zone`.
+    Detections are linked frame to frame by nearest foot point; a ride ends when
+    nobody is linked to it for more than `gap_merge` seconds.
+    aspect: frame width / height, so distances are measured in frame widths.
     """
-    by_track: dict[int, list[Sample]] = defaultdict(list)
-    for t, tid, x1, y1, x2, y2, *_ in detections:
+    frames: dict[float, list[tuple[Box, int]]] = defaultdict(list)
+    for idx, (t, _tid, x1, y1, x2, y2, *_) in enumerate(detections):
         if y2 - y1 < min_box_height:
             continue
-        fx, fy = foot_point((x1, y1, x2, y2))
-        if point_in_polygon(fx, fy, zone):
-            by_track[int(tid)].append((float(t), (x1, y1, x2, y2)))
+        if point_in_polygon(*foot_point((x1, y1, x2, y2)), zone):
+            frames[float(t)].append(((x1, y1, x2, y2), idx))
 
-    segs = []
-    for tid, samples in by_track.items():
-        for seg in _segments(samples, cfg.gap_merge):
-            segs.append((tid, seg))
-    segs.sort(key=lambda s: s[1][0][0])
-
-    def dist(a: Sample, b: Sample) -> float:
-        ax, ay = foot_point(a[1])
-        bx, by = foot_point(b[1])
+    def dist(a: Box, b: Box) -> float:
+        ax, ay = foot_point(a)
+        bx, by = foot_point(b)
         return math.hypot(ax - bx, (ay - by) / aspect)
 
-    # Stitch fragments: the tracker often loses a surfer in spray and gives them a
-    # new id. Attach a fragment to the ride that ended most recently (within
-    # gap_merge) close to where the fragment starts, as long as that ride is not
-    # still active at the same time (two people at once means two rides).
     rides: list[Ride] = []
-    for tid, seg in segs:
-        first = seg[0]
-        best, best_d = None, None
-        for r in rides:
-            gap = first[0] - r.end
-            if gap < -1e-6 or gap > cfg.gap_merge:
+    active: list[Ride] = []
+    for t in sorted(frames):
+        active = [r for r in active if t - r.end <= cfg.gap_merge]
+        # Greedy nearest-neighbour assignment of this frame's detections to active rides.
+        pairs = []
+        for di, (box, _) in enumerate(frames[t]):
+            for ri, r in enumerate(active):
+                if r.end >= t:  # already got a detection this frame
+                    continue
+                d = dist(r.samples[-1][1], box)
+                if d <= cfg.max_jump + cfg.max_speed * (t - r.end):
+                    pairs.append((d, di, ri))
+        pairs.sort()
+        used_d, used_r = set(), set()
+        for d, di, ri in pairs:
+            if di in used_d or ri in used_r:
                 continue
-            d = dist(r.samples[-1], first)
-            if d <= cfg.stitch_distance and (best_d is None or d < best_d):
-                best, best_d = r, d
-        if best is not None:
-            best.samples.extend(seg)
-            best.end = seg[-1][0]
-            if tid not in best.track_ids:
-                best.track_ids.append(tid)
-        else:
-            rides.append(Ride(start=first[0], end=seg[-1][0], samples=list(seg),
-                              track_ids=[tid]))
+            used_d.add(di)
+            used_r.add(ri)
+            box, idx = frames[t][di]
+            active[ri].samples.append((t, box, idx))
+            active[ri].end = t
+        for di, (box, idx) in enumerate(frames[t]):
+            if di not in used_d:
+                r = Ride(start=t, end=t, samples=[(t, box, idx)])
+                rides.append(r)
+                active.append(r)
 
     rides = [r for r in rides if r.duration >= cfg.min_duration]
     rides.sort(key=lambda r: r.start)

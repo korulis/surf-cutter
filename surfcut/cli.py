@@ -10,7 +10,7 @@ import cv2
 
 from . import __version__
 from .config import add_config_args, find_default_config, load_config, save_config
-from .preview import draw_zone, rides_preview, surfers_sheet
+from .preview import draw_zone, ride_snapshots, rides_preview, surfers_sheet
 
 
 def _out_dir(video: str, out: str | None) -> Path:
@@ -30,12 +30,13 @@ def cmd_run(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     cache = out / "detections.json"
-    data = None if args.redetect else load_cached(cache, args.video, cfg.detection)
-    if data is None:
+    cached = None if args.redetect else load_cached(cache, args.video, cfg.detection)
+    if cached is None:
         print(f"Detecting surfers in {args.video} (this is the slow part)...")
-        data = detect(args.video, cfg.detection, cache)
+        data, sigs = detect(args.video, cfg.detection, cache)
     else:
         print(f"Using cached detections from {cache}")
+        data, sigs = cached
 
     info = data["info"]
     rides = find_rides(data["detections"], cfg.detection.zone, info["duration"], cfg.ride,
@@ -44,19 +45,19 @@ def cmd_run(args) -> int:
     if not rides:
         return 0
 
-    thumbs = None
     if cfg.surfers.enabled:
         from .identify import assign_surfers
-        thumbs = assign_surfers(args.video, rides, cfg.surfers.count, cfg.surfers.samples)
+        assign_surfers(rides, sigs, cfg.surfers.count)
     else:
         for r in rides:
             r.surfer = "clips"
 
     csv_path = out / "rides.csv"
     write_csv(csv_path, rides)
-    rides_preview(args.video, rides, out / "rides_preview.jpg")
-    if thumbs is not None:
-        surfers_sheet(rides, thumbs, out / "surfers.jpg")
+    snaps = ride_snapshots(args.video, rides)
+    rides_preview(rides, snaps, out / "rides_preview.jpg")
+    if cfg.surfers.enabled:
+        surfers_sheet(rides, snaps, out / "surfers.jpg")
 
     if args.no_cut:
         print(f"Wrote {csv_path}. Edit it, then run: surfcut cut {args.video} -o {out}")
