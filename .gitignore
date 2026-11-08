@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Model weights (downloaded automatically)
+*.pt
+*.onnx
+
+# Video and generated output
+*.mp4
+*.mov
+*.mkv
+*.avi
+*_rides/
+output/
+
+# Local config (config.example.yaml is tracked)
+config.yaml
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
