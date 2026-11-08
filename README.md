@@ -59,6 +59,15 @@ has a flag (`surfcut run --help`); precedence is flag > file > built-in default.
 
 ## Speed
 
-On an 8-core laptop without a GPU, detection runs at roughly 3-4x real time with
-the default settings, so a 1-hour video takes about 15-20 minutes. Lower
-`--sample-fps` to go faster.
+Measured on a 4-core i7-8550U laptop (no GPU) with a 31-minute 720p HEVC video:
+
+| step | time |
+|---|---|
+| detection at `--sample-fps 5` | ~11 min |
+| detection at the default 30 fps | roughly real time (~30 min) |
+| re-running with other ride/zone/surfer settings (cached) | ~20 s |
+| cutting 56 clips, `--mode reencode` | ~9 min |
+| cutting, `--mode copy` | seconds (cuts snap to keyframes) |
+
+HEVC decoding is a large part of the detection time, so `--sample-fps 5` is the
+main speed knob.

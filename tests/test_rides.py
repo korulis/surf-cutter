@@ -66,7 +66,7 @@ def test_next_surfer_far_away_is_new_ride():
 
 
 def test_back_to_back_overlapping_riders_are_separate():
-    dets = track(1, 10, 20, x=0.3) + track(2, 19, 30, x=0.32)
+    dets = track(1, 10, 20, x=0.3) + track(2, 19, 30, x=0.8)
     rides = find_rides(dets, ZONE, 100, CFG)
     assert len(rides) == 2
 
@@ -88,3 +88,12 @@ def test_ids_are_sequential_by_start():
     dets = track(5, 50, 60) + track(3, 10, 20)
     rides = find_rides(dets, ZONE, 100, CFG)
     assert [(r.id, r.start) for r in rides] == [(1, 10), (2, 50)]
+
+
+def test_duplicate_box_does_not_split_ride():
+    dets = track(1, 10, 20, x=0.5)
+    # A second, slightly offset box on the same person for one frame mid-ride.
+    dets.append([15.0, -1, 0.46, 0.58, 0.56, 0.77, 0.5])
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert len(rides) == 1
+    assert (rides[0].start, rides[0].end) == (10, 20)

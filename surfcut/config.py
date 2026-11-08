@@ -49,6 +49,9 @@ class RideConfig:
     # of where the ride was last seen (distances in frame widths).
     max_jump: float = 0.1
     max_speed: float = 0.8
+    # Extra boxes this close to an already-matched surfer in the same frame are
+    # treated as duplicate detections of that surfer.
+    duplicate_distance: float = 0.1
 
 
 @dataclass

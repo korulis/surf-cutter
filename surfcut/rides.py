@@ -91,6 +91,11 @@ def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
             active[ri].end = t
         for di, (box, idx) in enumerate(frames[t]):
             if di not in used_d:
+                # A second box right next to someone already matched this frame is a
+                # duplicate detection of the same person, not a new surfer.
+                if any(r.end == t and dist(r.samples[-1][1], box) <= cfg.duplicate_distance
+                       for r in active):
+                    continue
                 r = Ride(start=t, end=t, samples=[(t, box, idx)])
                 rides.append(r)
                 active.append(r)

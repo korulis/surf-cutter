@@ -10,10 +10,13 @@ sorted per surfer. CPU-only; uses YOLO person tracking + ffmpeg.
 - Sample video: `/home/karolis/Downloads/20261006_203058.mp4` (31 min, 1280x720 HEVC)
 
 ## Architecture (`surfcut/`)
-Pipeline: `video.iter_frames` (ffmpeg decode at sample_fps) → `detect.detect` (YOLO track, caches
-ALL person boxes to `detections.json`) → `rides.find_rides` (foot point in zone polygon, gap merge,
-track stitching, pre/post roll; pure + unit-tested) → `identify.assign_surfers` (HSV histograms of
-upper/lower body, agglomerative clustering) → `cut.write_csv` → `cut.cut_clips` (always from rides.csv).
+Pipeline: `video.iter_frames` (ffmpeg decode at sample_fps) → `detect.detect` (YOLO predict via
+OpenVINO, caches ALL person boxes to `detections.json` + per-box colour signatures from `signature.py`
+to `detections_signatures.npy`) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
+linking, duplicate-box suppression, pre/post roll; pure + unit-tested) → `identify.assign_surfers`
+(median signature per ride, agglomerative clustering) → `cut.write_csv` → `cut.cut_clips`.
+- Don't reintroduce a tracker (ByteTrack): at low sample fps it silently drops fast-moving riders.
+- Models are cached in `~/.cache/surfcut` (override with `SURFCUT_MODEL_DIR`).
 - `config.py`: dataclasses; precedence CLI flag > YAML (`-c`, else ./surfcut.yaml or ./config.yaml) > defaults.
   Flags are generated from dataclass fields; add a field and it gets a flag automatically.
 - Zone coordinates are normalised 0..1.
