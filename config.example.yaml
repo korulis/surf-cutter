@@ -1,0 +1,37 @@
+# surfcut configuration. Copy to surfcut.yaml (picked up automatically from the
+# current directory) or pass with -c. Every key can also be set with a CLI flag;
+# flags win over this file. See `surfcut run --help` for flag names.
+
+detection:
+  model: yolo11n.pt        # YOLO weights; yolo11s.pt is more accurate but ~3x slower
+  sample_fps: 5.0          # frames analysed per second of video
+  conf: 0.3                # minimum person-detection confidence
+  imgsz: 640               # inference width in pixels
+  tracker: bytetrack.yaml  # ultralytics tracker config
+  min_box_height: 0.0      # ignore person boxes shorter than this fraction of frame height
+  # Wave-zone polygon, normalised (x, y) 0..1. A person counts as riding when the
+  # bottom-centre of their box (their feet) is inside it. Edit with `surfcut zone VIDEO`.
+  zone:
+    - [0.2148, 0.4236]
+    - [0.5469, 0.4194]
+    - [1.0, 0.8056]
+    - [1.0, 1.0]
+    - [0.0234, 1.0]
+
+ride:
+  pre_roll: 2.0            # seconds kept before the surfer enters the wave   (--pre)
+  post_roll: 2.0           # seconds kept after the surfer leaves the wave    (--post)
+  gap_merge: 1.0           # join detections of one surfer separated by up to this many seconds
+  min_duration: 1.5        # drop "rides" shorter than this (splashes, false detections)
+  stitch_distance: 0.2     # max jump (fraction of frame width) when re-joining a lost track
+
+surfers:
+  enabled: true            # sort clips into one folder per surfer   (--sort-surfers no)
+  count: 6                 # number of surfers; 0 = estimate          (--surfers)
+  samples: 8               # crops per ride used for the clothing-colour signature
+
+cut:
+  mode: reencode           # reencode = frame-accurate; copy = instant but keyframe-aligned  (--mode)
+  crf: 20                  # x264 quality (lower = better/larger)
+  preset: veryfast         # x264 speed preset
+  jobs: 2                  # clips cut in parallel

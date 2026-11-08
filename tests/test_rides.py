@@ -1,0 +1,89 @@
+from surfcut.config import DEFAULT_ZONE, RideConfig
+from surfcut.rides import find_rides, point_in_polygon
+
+ZONE = [[0, 0.4], [1, 0.4], [1, 1], [0, 1]]  # lower 60% of the frame
+CFG = RideConfig(pre_roll=2, post_roll=2, gap_merge=1.0, min_duration=1.5, stitch_distance=0.2)
+
+
+def track(tid, t0, t1, x=0.5, y=0.8, fps=5, dx=0.0):
+    """Synthetic detections for one track: a 0.1x0.2 box whose foot is at (x, y)."""
+    out = []
+    n = int(round((t1 - t0) * fps))
+    for i in range(n + 1):
+        t = t0 + i / fps
+        cx = x + dx * i
+        out.append([round(t, 3), tid, cx - 0.05, y - 0.2, cx + 0.05, y, 0.9])
+    return out
+
+
+def test_point_in_polygon():
+    assert point_in_polygon(0.5, 0.5, ZONE)
+    assert not point_in_polygon(0.5, 0.3, ZONE)
+    assert point_in_polygon(0.5, 0.7, DEFAULT_ZONE)
+    assert not point_in_polygon(0.5, 0.3, DEFAULT_ZONE)
+
+
+def test_single_ride_with_padding():
+    rides = find_rides(track(1, 10, 20), ZONE, 100, CFG)
+    assert len(rides) == 1
+    r = rides[0]
+    assert (r.start, r.end) == (10, 20)
+    assert (r.clip_start, r.clip_end) == (8, 22)
+
+
+def test_people_outside_zone_ignored():
+    dets = track(1, 0, 50, y=0.35) + track(2, 10, 20)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert len(rides) == 1 and rides[0].track_ids == [2]
+
+
+def test_short_gap_merged_long_gap_split():
+    dets = track(1, 10, 15) + track(1, 15.8, 20) + track(1, 25, 30)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert [(r.start, r.end) for r in rides] == [(10, 20), (25, 30)]
+
+
+def test_min_duration_drops_blips():
+    dets = track(1, 10, 11) + track(2, 30, 40)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert [(r.start, r.end) for r in rides] == [(30, 40)]
+
+
+def test_track_fragments_stitched_when_close():
+    dets = track(1, 10, 15, x=0.5) + track(7, 15.6, 22, x=0.52)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert len(rides) == 1
+    assert rides[0].track_ids == [1, 7]
+    assert (rides[0].start, rides[0].end) == (10, 22)
+
+
+def test_fragments_far_apart_not_stitched():
+    # Previous surfer flushed out bottom-left, next surfer drops in top-right.
+    dets = track(1, 10, 15, x=0.1, y=0.95) + track(2, 15.4, 25, x=0.9, y=0.5)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert len(rides) == 2
+
+
+def test_back_to_back_overlapping_riders_are_separate():
+    dets = track(1, 10, 20, x=0.3) + track(2, 19, 30, x=0.32)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert len(rides) == 2
+
+
+def test_clamped_to_video_edges():
+    dets = track(1, 0.5, 5) + track(2, 95, 99.8)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert rides[0].clip_start == 0
+    assert rides[-1].clip_end == 100
+
+
+def test_min_box_height_filters_small_boxes():
+    dets = track(1, 10, 20)  # boxes are 0.2 tall
+    assert find_rides(dets, ZONE, 100, CFG, min_box_height=0.25) == []
+    assert len(find_rides(dets, ZONE, 100, CFG, min_box_height=0.1)) == 1
+
+
+def test_ids_are_sequential_by_start():
+    dets = track(5, 50, 60) + track(3, 10, 20)
+    rides = find_rides(dets, ZONE, 100, CFG)
+    assert [(r.id, r.start) for r in rides] == [(1, 10), (2, 50)]

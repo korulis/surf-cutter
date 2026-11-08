@@ -1,0 +1,102 @@
+"""Cut clips with ffmpeg and read/write the editable rides.csv."""
+
+from __future__ import annotations
+
+import csv
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+from tqdm import tqdm
+
+from .config import CutConfig
+from .preview import fmt_time
+
+
+@dataclass
+class Clip:
+    id: int
+    start: float
+    end: float
+    folder: str  # subfolder of the output dir (surfer name)
+
+
+CSV_FIELDS = ["id", "surfer", "clip_start", "clip_end", "duration", "at"]
+
+
+def parse_time(value: str) -> float:
+    """Accept seconds ('754.2') or [h:]mm:ss[.f] ('12:34', '1:02:03.5')."""
+    value = value.strip()
+    if ":" not in value:
+        return float(value)
+    secs = 0.0
+    for part in value.split(":"):
+        secs = secs * 60 + float(part)
+    return secs
+
+
+def write_csv(path: Path, rides) -> None:
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(CSV_FIELDS)
+        for r in rides:
+            w.writerow([r.id, r.surfer or "clips", f"{r.clip_start:.2f}", f"{r.clip_end:.2f}",
+                        f"{r.clip_end - r.clip_start:.1f}", fmt_time(r.clip_start)])
+
+
+def read_csv(path: Path) -> list[Clip]:
+    clips = []
+    with open(path, newline="") as fh:
+        for row in csv.DictReader(fh):
+            if not row.get("id", "").strip():
+                continue
+            start, end = parse_time(row["clip_start"]), parse_time(row["clip_end"])
+            if end <= start:
+                raise ValueError(f"ride {row['id']}: clip_end must be after clip_start")
+            clips.append(Clip(int(row["id"]), start, end,
+                              (row.get("surfer") or "clips").strip() or "clips"))
+    return clips
+
+
+def clip_name(c: Clip) -> str:
+    m, s = divmod(int(c.start), 60)
+    return f"ride_{c.id:03d}_{m:02d}m{s:02d}s.mp4"
+
+
+def _command(video: str, c: Clip, out: Path, cfg: CutConfig) -> list[str]:
+    cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{c.start:.3f}", "-i", video,
+           "-t", f"{c.end - c.start:.3f}"]
+    if cfg.mode == "copy":
+        cmd += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
+    else:
+        cmd += ["-c:v", "libx264", "-preset", cfg.preset, "-crf", str(cfg.crf),
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k"]
+    cmd += ["-movflags", "+faststart", str(out)]
+    return cmd
+
+
+def clean_old_clips(out_dir: Path) -> None:
+    """Remove clips from a previous cut so edits to rides.csv are reflected exactly."""
+    for f in out_dir.glob("*/ride_*.mp4"):
+        f.unlink()
+    for d in out_dir.iterdir():
+        if d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+
+
+def cut_clips(video: str, clips: list[Clip], out_dir: Path, cfg: CutConfig) -> list[Path]:
+    clean_old_clips(out_dir)
+    jobs = []
+    for c in clips:
+        folder = out_dir / c.folder
+        folder.mkdir(parents=True, exist_ok=True)
+        jobs.append((c, folder / clip_name(c)))
+
+    def run(job):
+        c, path = job
+        subprocess.run(_command(video, c, path, cfg), check=True)
+        return path
+
+    with ThreadPoolExecutor(max_workers=max(1, cfg.jobs)) as ex:
+        return list(tqdm(ex.map(run, jobs), total=len(jobs), desc="cutting", unit="clip"))

@@ -1,0 +1,64 @@
+# surfcut
+
+Cuts a fixed-camera (tripod) wave-pool session video into one clip per ride, sorted
+into a folder per surfer. Built for Citywave Vilnius but works for any standing wave
+with a fixed camera. Runs locally on a CPU, so it costs nothing to run.
+
+Each clip starts `pre_roll` seconds (default 2) before the surfer enters the wave and
+ends `post_roll` seconds (default 2) after they fall and get flushed out.
+
+## Install
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -e ".[dev]"
+```
+
+Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download on first run.
+
+## Use
+
+```bash
+# Full pipeline: detect -> sort by surfer -> cut
+.venv/bin/surfcut run session.mp4                 # output: session_rides/ next to the video
+.venv/bin/surfcut run session.mp4 -o ~/clips --pre 3 --post 2 --surfers 6
+
+# Review before cutting
+.venv/bin/surfcut run session.mp4 --no-cut        # writes rides.csv + preview images only
+#   edit session_rides/rides.csv (delete false rides, adjust times, rename surfers)
+.venv/bin/surfcut cut session.mp4                 # cuts exactly what rides.csv says
+
+# Different camera position: draw the wave zone (saved to ./surfcut.yaml)
+.venv/bin/surfcut zone session.mp4
+```
+
+Detection is cached in `<output>/detections.json`, so re-running `run` with different
+ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.
+
+## Output
+
+```
+session_rides/
+  rides.csv            id, surfer, clip_start, clip_end (seconds or mm:ss), duration, at
+  rides_preview.jpg    one thumbnail per ride, for spotting false detections
+  surfers.jpg          one row per surfer group, so you can see who is who
+  surfer_1/ride_001_00m12s.mp4
+  surfer_2/...
+  detections.json      detection cache
+```
+
+The `surfer` column in `rides.csv` is the folder name. Change it to a real name
+(e.g. `Karolis`) or fix a wrong grouping, then run `surfcut cut`.
+
+## Configuration
+
+All settings live in `config.example.yaml` with comments. Copy it to `surfcut.yaml`
+(read automatically from the current directory) or pass `-c file.yaml`. Every key also
+has a flag (`surfcut run --help`); precedence is flag > file > built-in default.
+
+## Speed
+
+On an 8-core laptop without a GPU, detection runs at roughly 3-4x real time with
+the default settings, so a 1-hour video takes about 15-20 minutes. Lower
+`--sample-fps` to go faster.

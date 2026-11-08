@@ -1,0 +1,179 @@
+"""Configuration: built-in defaults < YAML config file < command-line flags."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+import yaml
+
+# Wave-zone polygon in normalised (x, y) coordinates (0..1 of frame width/height).
+# Default fits the Citywave Vilnius tripod view: the water surface, excluding the
+# back ledge and the side decks where waiting surfers stand or sit.
+DEFAULT_ZONE = [
+    [0.2148, 0.4236],
+    [0.5469, 0.4194],
+    [1.0, 0.8056],
+    [1.0, 1.0],
+    [0.0234, 1.0],
+]
+
+
+@dataclass
+class DetectionConfig:
+    model: str = "yolo11n.pt"
+    sample_fps: float = 30.0
+    conf: float = 0.3
+    imgsz: int = 640
+    tracker: str = "bytetrack.yaml"
+    # Ignore boxes shorter than this fraction of the frame height (heads of swimmers etc.)
+    min_box_height: float = 0.0
+    zone: list = field(default_factory=lambda: [list(p) for p in DEFAULT_ZONE])
+
+
+@dataclass
+class RideConfig:
+    pre_roll: float = 2.0
+    post_roll: float = 2.0
+    gap_merge: float = 1.0
+    min_duration: float = 1.5
+    # Max distance (fraction of frame width) between where one track fragment ends
+    # and the next begins for them to be stitched into the same ride.
+    stitch_distance: float = 0.2
+
+
+@dataclass
+class SurferConfig:
+    enabled: bool = True
+    count: int = 6  # 0 = estimate automatically
+    samples: int = 8  # crops per ride used for the colour signature
+
+
+@dataclass
+class CutConfig:
+    mode: str = "reencode"  # reencode | copy
+    crf: int = 20
+    preset: str = "veryfast"
+    jobs: int = 2
+
+
+@dataclass
+class Config:
+    detection: DetectionConfig = field(default_factory=DetectionConfig)
+    ride: RideConfig = field(default_factory=RideConfig)
+    surfers: SurferConfig = field(default_factory=SurferConfig)
+    cut: CutConfig = field(default_factory=CutConfig)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+SECTIONS = {
+    "detection": DetectionConfig,
+    "ride": RideConfig,
+    "surfers": SurferConfig,
+    "cut": CutConfig,
+}
+
+# Short aliases for frequently used flags.
+ALIASES = {
+    ("ride", "pre_roll"): ["--pre"],
+    ("ride", "post_roll"): ["--post"],
+    ("surfers", "count"): ["--surfers"],
+    ("cut", "mode"): ["--mode"],
+}
+
+# Flags whose plain key name would be ambiguous or unclear get an explicit name.
+FLAG_NAMES = {
+    ("surfers", "count"): "--surfer-count",
+    ("surfers", "enabled"): "--sort-surfers",
+    ("surfers", "samples"): "--surfer-samples",
+    ("cut", "mode"): "--cut-mode",
+    ("cut", "jobs"): "--jobs",
+}
+
+NOT_CLI = {("detection", "zone")}
+
+
+def _flag(section: str, key: str) -> str:
+    return FLAG_NAMES.get((section, key), "--" + key.replace("_", "-"))
+
+
+def _dest(section: str, key: str) -> str:
+    return f"cfg__{section}__{key}"
+
+
+def _parse_bool(v: str) -> bool:
+    if v.lower() in ("1", "true", "yes", "on"):
+        return True
+    if v.lower() in ("0", "false", "no", "off"):
+        return False
+    raise argparse.ArgumentTypeError(f"expected a boolean, got {v!r}")
+
+
+def add_config_args(parser: argparse.ArgumentParser, sections=None) -> None:
+    """Add one flag per config key. Defaults are None so unset flags don't override."""
+    for section, cls in SECTIONS.items():
+        if sections is not None and section not in sections:
+            continue
+        group = parser.add_argument_group(f"{section} settings")
+        defaults = cls()
+        for f in fields(cls):
+            if (section, f.name) in NOT_CLI:
+                continue
+            default = getattr(defaults, f.name)
+            typ = _parse_bool if isinstance(default, bool) else type(default)
+            names = [_flag(section, f.name)] + ALIASES.get((section, f.name), [])
+            group.add_argument(
+                *names,
+                dest=_dest(section, f.name),
+                type=typ,
+                default=None,
+                metavar=type(default).__name__.upper(),
+                help=f"{section}.{f.name} (default: {default})",
+            )
+
+
+def _apply(cfg: Config, data: dict) -> None:
+    for section, values in (data or {}).items():
+        if section not in SECTIONS:
+            raise ValueError(f"unknown config section: {section}")
+        target = getattr(cfg, section)
+        valid = {f.name for f in fields(SECTIONS[section])}
+        for key, value in (values or {}).items():
+            if key not in valid:
+                raise ValueError(f"unknown config key: {section}.{key}")
+            setattr(target, key, value)
+
+
+def find_default_config() -> Path | None:
+    for name in ("surfcut.yaml", "config.yaml"):
+        p = Path(name)
+        if p.exists():
+            return p
+    return None
+
+
+def load_config(path: str | Path | None, args: argparse.Namespace | None = None) -> Config:
+    cfg = Config()
+    if path is None:
+        path = find_default_config()
+    if path is not None:
+        with open(path) as fh:
+            _apply(cfg, yaml.safe_load(fh) or {})
+    if args is not None:
+        for name, value in vars(args).items():
+            if name.startswith("cfg__") and value is not None:
+                _, section, key = name.split("__", 2)
+                setattr(getattr(cfg, section), key, value)
+    if cfg.cut.mode not in ("reencode", "copy"):
+        raise ValueError("cut.mode must be 'reencode' or 'copy'")
+    if len(cfg.detection.zone) < 3:
+        raise ValueError("detection.zone needs at least 3 points")
+    return cfg
+
+
+def save_config(cfg: Config, path: str | Path) -> None:
+    with open(path, "w") as fh:
+        yaml.safe_dump(cfg.to_dict(), fh, sort_keys=False, default_flow_style=None)
