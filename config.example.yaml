@@ -5,7 +5,7 @@
 detection:
   model: yolo11n.pt        # YOLO weights; yolo11s.pt is more accurate but ~3x slower
   backend: openvino        # openvino (~3x faster on Intel CPUs) | torch
-  sample_fps: 1.0          # frames analysed per second of video
+  sample_fps: 5.0          # frames analysed per second of video (1 fps splits rides)
   conf: 0.3                # minimum person-detection confidence
   imgsz: 480               # inference size in pixels
   decode_width: 640        # frames are decoded at this width (also used for clothing colours)
