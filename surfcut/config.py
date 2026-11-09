@@ -29,7 +29,7 @@ class DetectionConfig:
     model: str = "yolo11n.pt"
     # openvino = ~3x faster on Intel CPUs (model is exported once and cached); torch = plain PyTorch
     backend: str = "openvino"
-    sample_fps: float = 30.0
+    sample_fps: float = 1.0
     conf: float = 0.3
     imgsz: int = 480  # inference size
     decode_width: int = 640  # frames are decoded at this width (also used for colour crops)
@@ -62,7 +62,7 @@ class SurferConfig:
 
 @dataclass
 class CutConfig:
-    mode: str = "reencode"  # reencode | copy
+    mode: str = "copy"  # copy | reencode
     crf: int = 20
     preset: str = "veryfast"
     jobs: int = 2

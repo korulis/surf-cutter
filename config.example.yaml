@@ -5,7 +5,7 @@
 detection:
   model: yolo11n.pt        # YOLO weights; yolo11s.pt is more accurate but ~3x slower
   backend: openvino        # openvino (~3x faster on Intel CPUs) | torch
-  sample_fps: 30.0         # frames analysed per second of video; 5 is ~6x faster and works well
+  sample_fps: 1.0          # frames analysed per second of video
   conf: 0.3                # minimum person-detection confidence
   imgsz: 480               # inference size in pixels
   decode_width: 640        # frames are decoded at this width (also used for clothing colours)
@@ -39,7 +39,7 @@ surfers:
   count: 6                 # number of surfers; 0 = estimate          (--surfers)
 
 cut:
-  mode: reencode           # reencode = frame-accurate; copy = instant but keyframe-aligned  (--mode)
+  mode: copy               # copy = instant but keyframe-aligned; reencode = frame-accurate  (--mode)
   crf: 20                  # x264 quality (lower = better/larger)
   preset: veryfast         # x264 speed preset
   jobs: 2                  # clips cut in parallel
