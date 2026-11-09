@@ -40,7 +40,8 @@ def cmd_run(args) -> int:
 
     info = data["info"]
     rides = find_rides(data["detections"], cfg.detection.zone, info["duration"], cfg.ride,
-                       cfg.detection.min_box_height, info["width"] / info["height"])
+                       cfg.detection.min_box_height, info["width"] / info["height"],
+                       cfg.detection.max_box_height)
     print(f"Found {len(rides)} rides.")
     if not rides:
         return 0

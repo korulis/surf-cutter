@@ -10,6 +10,7 @@ detection:
   imgsz: 480               # inference size in pixels
   decode_width: 640        # frames are decoded at this width (also used for clothing colours)
   min_box_height: 0.0      # ignore person boxes shorter than this fraction of frame height
+  max_box_height: 0.55     # ignore taller boxes (people walking in front of the camera)
   # Wave-zone polygon, normalised (x, y) 0..1. A person counts as riding when the
   # bottom-centre of their box (their feet) is inside it. Edit with `surfcut zone VIDEO`.
   zone:

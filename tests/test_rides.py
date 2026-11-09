@@ -97,3 +97,12 @@ def test_duplicate_box_does_not_split_ride():
     rides = find_rides(dets, ZONE, 100, CFG)
     assert len(rides) == 1
     assert (rides[0].start, rides[0].end) == (10, 20)
+
+
+def test_passerby_in_front_of_camera_ignored():
+    dets = track(1, 10, 20, x=0.5)
+    # Someone walking past the camera: a huge box whose bottom lands near the rider.
+    dets += [[t, -1, 0.40, 0.05, 0.62, 0.81, 0.9] for t in (14.0, 14.2, 14.4)]
+    rides = find_rides(dets, ZONE, 100, CFG, max_box_height=0.55)
+    assert len(rides) == 1
+    assert all(b[3] - b[1] <= 0.55 for _, b, _ in rides[0].samples)

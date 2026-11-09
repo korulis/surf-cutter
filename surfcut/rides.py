@@ -46,7 +46,8 @@ def foot_point(box) -> tuple[float, float]:
 
 
 def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
-               min_box_height: float = 0.0, aspect: float = 16 / 9) -> list[Ride]:
+               min_box_height: float = 0.0, aspect: float = 16 / 9,
+               max_box_height: float = 1.0) -> list[Ride]:
     """detections: list of [t, _, x1, y1, x2, y2, conf] with normalised boxes.
 
     A person is "on the wave" when the bottom-centre of their box is inside `zone`.
@@ -56,7 +57,7 @@ def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
     """
     frames: dict[float, list[tuple[Box, int]]] = defaultdict(list)
     for idx, (t, _tid, x1, y1, x2, y2, *_) in enumerate(detections):
-        if y2 - y1 < min_box_height:
+        if not min_box_height <= y2 - y1 <= max_box_height:
             continue
         if point_in_polygon(*foot_point((x1, y1, x2, y2)), zone):
             frames[float(t)].append(((x1, y1, x2, y2), idx))

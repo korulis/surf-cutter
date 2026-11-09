@@ -35,6 +35,8 @@ class DetectionConfig:
     decode_width: int = 640  # frames are decoded at this width (also used for colour crops)
     # Ignore boxes shorter than this fraction of the frame height (heads of swimmers etc.)
     min_box_height: float = 0.0
+    # Ignore boxes taller than this: people walking right in front of the camera.
+    max_box_height: float = 0.55
     zone: list = field(default_factory=lambda: [list(p) for p in DEFAULT_ZONE])
 
 
