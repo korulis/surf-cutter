@@ -10,7 +10,7 @@ import cv2
 
 from . import __version__
 from .config import add_config_args, find_default_config, load_config, save_config
-from .preview import draw_zone, ride_snapshots, rides_preview, surfers_sheet
+from .preview import draw_zone, ride_snapshots, rides_preview, surfers_sheet, zone_image
 
 
 def _out_dir(video: str, out: str | None) -> Path:
@@ -39,6 +39,7 @@ def cmd_run(args) -> int:
         data, sigs = cached
 
     info = data["info"]
+    zone_image(args.video, cfg.detection.zone, info["duration"] / 2, out / "zone.jpg")
     rides = find_rides(data["detections"], cfg.detection.zone, info["duration"], cfg.ride,
                        cfg.detection.min_box_height, info["width"] / info["height"],
                        cfg.detection.max_box_height)

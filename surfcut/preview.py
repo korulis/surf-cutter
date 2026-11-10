@@ -47,6 +47,11 @@ def draw_zone(frame: np.ndarray, zone: list, color=(0, 255, 255)) -> np.ndarray:
     return out
 
 
+def zone_image(video: str, zone: list, t: float, path: Path, width: int = 1280) -> None:
+    """Save one frame with the wave zone outlined in red, to check the zone at a glance."""
+    cv2.imwrite(str(path), draw_zone(grab_frame(video, t, width), zone, color=(0, 0, 255)))
+
+
 def ride_snapshots(video: str, rides: list[Ride], width: int = 640):
     """For each ride, grab the frame where the surfer's box is largest.
 

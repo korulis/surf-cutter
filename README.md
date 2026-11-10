@@ -41,6 +41,7 @@ ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.
 ```
 session_rides/
   rides.csv            id, surfer, clip_start, clip_end (seconds or mm:ss), duration, at
+  zone.jpg             a frame with the wave zone outlined in red
   rides_preview.jpg    one thumbnail per ride, for spotting false detections
   surfers.jpg          one row per surfer group, so you can see who is who
   20261109_surfer_1/2026-11-09-18-30-12_ride_001.mp4
