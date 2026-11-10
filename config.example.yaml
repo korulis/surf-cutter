@@ -25,14 +25,15 @@ detection:
     - [0.09, 0.68]
 
 ride:
-  pre_roll: 2.0            # seconds kept before the surfer enters the wave   (--pre)
+  pre_roll: 0.0            # seconds kept before the surfer enters the wave   (--pre)
   post_roll: 2.0           # seconds kept after the surfer leaves the wave    (--post)
-  gap_merge: 1.0           # a ride ends when the surfer is unseen for longer than this (seconds)
+  gap_merge: 1.3           # a ride ends when the surfer is unseen for longer than this (seconds)
   min_duration: 1.5        # drop "rides" shorter than this (splashes, false detections)
   # A detection continues a ride if its feet are within max_jump + max_speed * seconds_unseen
   # of where the surfer was last seen (distances in frame widths).
   max_jump: 0.1
   max_speed: 0.8
+  max_link_distance: 0.5   # ...but never further than this (stops gluing on the next surfer)
   duplicate_distance: 0.1  # extra boxes this close to a matched surfer are duplicates
 
 surfers:

@@ -78,7 +78,7 @@ def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
                 if r.end >= t:  # already got a detection this frame
                     continue
                 d = dist(r.samples[-1][1], box)
-                if d <= cfg.max_jump + cfg.max_speed * (t - r.end):
+                if d <= min(cfg.max_jump + cfg.max_speed * (t - r.end), cfg.max_link_distance):
                     pairs.append((d, di, ri))
         pairs.sort()
         used_d, used_r = set(), set()

@@ -44,13 +44,16 @@ class DetectionConfig:
 class RideConfig:
     pre_roll: float = 0.0
     post_roll: float = 2.0
-    gap_merge: float = 1.0
+    gap_merge: float = 1.3
     min_duration: float = 1.5
     # A detection continues a ride if its feet are within
     #   max_jump + max_speed * (seconds since the ride was last seen)
     # of where the ride was last seen (distances in frame widths).
     max_jump: float = 0.1
     max_speed: float = 0.8
+    # ...but never further than this, so a different surfer dropping in after a
+    # short gap isn't glued onto the previous ride.
+    max_link_distance: float = 0.5
     # Extra boxes this close to an already-matched surfer in the same frame are
     # treated as duplicate detections of that surfer.
     duplicate_distance: float = 0.1
