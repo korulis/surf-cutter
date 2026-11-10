@@ -68,6 +68,8 @@ class CutConfig:
     crf: int = 20
     preset: str = "veryfast"
     jobs: int = 2
+    # Prefix surfer folders with the recording date, e.g. 20261109_surfer_1
+    date_prefix: bool = True
 
 
 @dataclass

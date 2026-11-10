@@ -78,3 +78,43 @@ def grab_frame(path: str, t: float, width: int | None = None) -> np.ndarray:
         check=True, capture_output=True,
     ).stdout
     return np.frombuffer(out, np.uint8).reshape(h, w, 3).copy()
+
+
+def date_from_tags(tags: dict, fallback_mtime: float) -> str:
+    """Recording date as YYYYMMDD, in local time.
+
+    Prefers Apple's creationdate (already local, with offset), then the UTC
+    creation_time tag, then the file's modification time.
+    """
+    from datetime import datetime
+
+    apple = tags.get("com.apple.quicktime.creationdate")
+    if apple:
+        try:
+            return datetime.fromisoformat(apple).strftime("%Y%m%d")
+        except ValueError:
+            pass
+    ct = tags.get("creation_time")
+    if ct:
+        try:
+            dt = datetime.fromisoformat(ct.replace("Z", "+00:00"))
+            if dt.year > 1970:  # some cameras write the epoch when the clock isn't set
+                return dt.astimezone().strftime("%Y%m%d")
+        except ValueError:
+            pass
+    return datetime.fromtimestamp(fallback_mtime).strftime("%Y%m%d")
+
+
+def recording_date(path: str) -> str:
+    """Date the video was recorded, YYYYMMDD (see date_from_tags)."""
+    import os
+
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json", path],
+        capture_output=True, text=True,
+    ).stdout
+    try:
+        tags = json.loads(out).get("format", {}).get("tags", {})
+    except json.JSONDecodeError:
+        tags = {}
+    return date_from_tags(tags, os.path.getmtime(path))

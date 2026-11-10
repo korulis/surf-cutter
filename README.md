@@ -43,13 +43,15 @@ session_rides/
   rides.csv            id, surfer, clip_start, clip_end (seconds or mm:ss), duration, at
   rides_preview.jpg    one thumbnail per ride, for spotting false detections
   surfers.jpg          one row per surfer group, so you can see who is who
-  surfer_1/ride_001_00m12s.mp4
-  surfer_2/...
+  20261109_surfer_1/ride_001_00m12s.mp4
+  20261109_surfer_2/...
   detections.json      detection cache
 ```
 
 The `surfer` column in `rides.csv` is the folder name. Change it to a real name
-(e.g. `Karolis`) or fix a wrong grouping, then run `surfcut cut`.
+(e.g. `Karolis`) or fix a wrong grouping, then run `surfcut cut`. Folders are prefixed
+with the date the video was recorded (from its metadata, else the file date), e.g.
+`20261109_Karolis`; turn that off with `--date-prefix false`.
 
 ## Configuration
 

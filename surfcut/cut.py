@@ -85,11 +85,21 @@ def clean_old_clips(out_dir: Path) -> None:
             d.rmdir()
 
 
+def folder_name(surfer: str, date: str | None) -> str:
+    """Surfer folder, prefixed with the recording date unless it already is."""
+    if not date or surfer.startswith(date):
+        return surfer
+    return f"{date}_{surfer}"
+
+
 def cut_clips(video: str, clips: list[Clip], out_dir: Path, cfg: CutConfig) -> list[Path]:
+    from .video import recording_date
+
     clean_old_clips(out_dir)
+    date = recording_date(video) if cfg.date_prefix else None
     jobs = []
     for c in clips:
-        folder = out_dir / c.folder
+        folder = out_dir / folder_name(c.folder, date)
         folder.mkdir(parents=True, exist_ok=True)
         jobs.append((c, folder / clip_name(c)))
 

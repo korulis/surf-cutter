@@ -44,3 +44,4 @@ cut:
   crf: 20                  # x264 quality (lower = better/larger)
   preset: veryfast         # x264 speed preset
   jobs: 2                  # clips cut in parallel
+  date_prefix: true        # surfer folders named YYYYMMDD_<surfer> (date the video was recorded)
