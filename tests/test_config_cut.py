@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -6,6 +7,7 @@ from surfcut.cli import build_parser
 from surfcut.config import load_config, save_config
 from surfcut.cut import Clip, clip_name, folder_name, parse_time, read_csv, write_csv
 from surfcut.rides import Ride
+from surfcut.video import start_from_metadata
 
 
 def test_cli_overrides_beat_file(tmp_path):
@@ -48,7 +50,8 @@ def test_csv_roundtrip(tmp_path):
     p = tmp_path / "rides.csv"
     write_csv(p, [r])
     assert read_csv(p) == [Clip(3, 8.0, 22.0, "surfer_2")]
-    assert clip_name(Clip(3, 754.2, 760, "x")) == "ride_003_12m34s.mp4"
+    start = datetime(2026, 11, 10, 10, 31, 19)
+    assert clip_name(Clip(3, 754.2, 760, "x"), start) == "2026-11-10-10-43-53_ride_003.mp4"
 
 
 def test_folder_name_date_prefix():
@@ -57,15 +60,26 @@ def test_folder_name_date_prefix():
     assert folder_name("surfer_1", None) == "surfer_1"
 
 
-def test_date_from_tags():
-    from datetime import datetime
-    from surfcut.video import date_from_tags
+def test_start_from_filename_beats_tags():
+    tags = {"creation_time": "2026-11-10T09:03:07.000000Z", "com.android.version": "16"}
+    assert start_from_metadata("20261110_103119664.mp4", tags, 1906.8, 0) == \
+        datetime(2026, 11, 10, 10, 31, 19)
 
-    assert date_from_tags({"com.apple.quicktime.creationdate": "2026-11-09T23:30:00+0200",
-                           "creation_time": "2026-11-09T21:30:00Z"}, 0) == "20261109"
-    utc = "2026-11-08T19:32:05.000000Z"
-    local = datetime.fromisoformat(utc.replace("Z", "+00:00")).astimezone().strftime("%Y%m%d")
-    assert date_from_tags({"creation_time": utc}, 0) == local
-    mtime = datetime(2026, 10, 6, 20, 30).timestamp()
-    assert date_from_tags({"creation_time": "1970-01-01T00:00:00Z"}, mtime) == "20261006"
-    assert date_from_tags({}, mtime) == "20261006"
+
+def test_android_creation_time_is_the_end():
+    end_utc = datetime(2026, 11, 10, 9, 3, 7, tzinfo=timezone.utc)
+    tags = {"creation_time": "2026-11-10T09:03:07Z", "com.android.version": "16"}
+    expected = end_utc.astimezone().replace(tzinfo=None) - timedelta(seconds=100)
+    assert start_from_metadata("clip.mp4", tags, 100, 0) == expected
+
+
+def test_start_from_other_tags_and_mtime():
+    assert start_from_metadata("IMG_1.MOV", {"com.apple.quicktime.creationdate":
+                                             "2026-11-09T18:30:00+02:00"}, 60, 0) == \
+        datetime(2026, 11, 9, 16, 30, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
+    utc = datetime(2026, 11, 8, 19, 32, 5, tzinfo=timezone.utc)
+    assert start_from_metadata("IMG_3984.MP4", {"creation_time": "2026-11-08T19:32:05Z"}, 60, 0) \
+        == utc.astimezone().replace(tzinfo=None)
+    mtime = datetime(2026, 10, 6, 21, 0).timestamp()
+    assert start_from_metadata("x.mp4", {"creation_time": "1970-01-01T00:00:00Z"}, 1800, mtime) \
+        == datetime(2026, 10, 6, 20, 30)

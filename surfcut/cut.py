@@ -6,6 +6,7 @@ import csv
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from tqdm import tqdm
@@ -59,9 +60,10 @@ def read_csv(path: Path) -> list[Clip]:
     return clips
 
 
-def clip_name(c: Clip) -> str:
-    m, s = divmod(int(c.start), 60)
-    return f"ride_{c.id:03d}_{m:02d}m{s:02d}s.mp4"
+def clip_name(c: Clip, recording_start: datetime) -> str:
+    """Wall-clock time the clip starts, then the ride number: 2026-11-10-10-31-33_ride_001.mp4"""
+    at = recording_start + timedelta(seconds=int(c.start))
+    return f"{at:%Y-%m-%d-%H-%M-%S}_ride_{c.id:03d}.mp4"
 
 
 def _command(video: str, c: Clip, out: Path, cfg: CutConfig) -> list[str]:
@@ -78,7 +80,7 @@ def _command(video: str, c: Clip, out: Path, cfg: CutConfig) -> list[str]:
 
 def clean_old_clips(out_dir: Path) -> None:
     """Remove clips from a previous cut so edits to rides.csv are reflected exactly."""
-    for f in out_dir.glob("*/ride_*.mp4"):
+    for f in [*out_dir.glob("*/ride_*.mp4"), *out_dir.glob("*/*_ride_*.mp4")]:
         f.unlink()
     for d in out_dir.iterdir():
         if d.is_dir() and not any(d.iterdir()):
@@ -93,15 +95,19 @@ def folder_name(surfer: str, date: str | None) -> str:
 
 
 def cut_clips(video: str, clips: list[Clip], out_dir: Path, cfg: CutConfig) -> list[Path]:
-    from .video import recording_date
+    from .video import recording_start
 
     clean_old_clips(out_dir)
-    date = recording_date(video) if cfg.date_prefix else None
+    if cfg.recording_start:
+        start = datetime.fromisoformat(str(cfg.recording_start))
+    else:
+        start = recording_start(video)
+    date = f"{start:%Y%m%d}" if cfg.date_prefix else None
     jobs = []
     for c in clips:
         folder = out_dir / folder_name(c.folder, date)
         folder.mkdir(parents=True, exist_ok=True)
-        jobs.append((c, folder / clip_name(c)))
+        jobs.append((c, folder / clip_name(c, start)))
 
     def run(job):
         c, path = job

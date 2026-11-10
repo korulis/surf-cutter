@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Iterator
 
 import numpy as np
@@ -80,41 +83,53 @@ def grab_frame(path: str, t: float, width: int | None = None) -> np.ndarray:
     return np.frombuffer(out, np.uint8).reshape(h, w, 3).copy()
 
 
-def date_from_tags(tags: dict, fallback_mtime: float) -> str:
-    """Recording date as YYYYMMDD, in local time.
+FILENAME_TIME = re.compile(r"(20\d{2})-?(\d{2})-?(\d{2})[_T -]?(\d{2})[-.:]?(\d{2})[-.:]?(\d{2})")
 
-    Prefers Apple's creationdate (already local, with offset), then the UTC
-    creation_time tag, then the file's modification time.
+
+def start_from_metadata(name: str, tags: dict, duration: float, mtime: float) -> datetime:
+    """When the recording started, as a naive local datetime.
+
+    1. A date-time in the file name (Android/Samsung "20261110_103119664.mp4").
+    2. Apple's com.apple.quicktime.creationdate (local, with offset).
+    3. The UTC creation_time tag. Android writes it when recording *stops*, so
+       for Android files (com.android.version tag) the duration is subtracted.
+    4. File modification time minus duration (the file is finished at the end).
     """
-    from datetime import datetime
-
+    m = FILENAME_TIME.search(name)
+    if m:
+        try:
+            return datetime(*map(int, m.groups()))
+        except ValueError:
+            pass
     apple = tags.get("com.apple.quicktime.creationdate")
     if apple:
         try:
-            return datetime.fromisoformat(apple).strftime("%Y%m%d")
+            return datetime.fromisoformat(apple).astimezone().replace(tzinfo=None)
         except ValueError:
             pass
     ct = tags.get("creation_time")
     if ct:
         try:
-            dt = datetime.fromisoformat(ct.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(ct.replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
             if dt.year > 1970:  # some cameras write the epoch when the clock isn't set
-                return dt.astimezone().strftime("%Y%m%d")
+                if "com.android.version" in tags:
+                    dt -= timedelta(seconds=duration)
+                return dt
         except ValueError:
             pass
-    return datetime.fromtimestamp(fallback_mtime).strftime("%Y%m%d")
+    return datetime.fromtimestamp(mtime) - timedelta(seconds=duration)
 
 
-def recording_date(path: str) -> str:
-    """Date the video was recorded, YYYYMMDD (see date_from_tags)."""
-    import os
-
+def recording_start(path: str) -> datetime:
+    """Local date-time the video started recording (see start_from_metadata)."""
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json", path],
+        ["ffprobe", "-v", "error", "-show_entries", "format_tags:format=duration",
+         "-of", "json", path],
         capture_output=True, text=True,
     ).stdout
     try:
-        tags = json.loads(out).get("format", {}).get("tags", {})
+        fmt = json.loads(out).get("format", {})
     except json.JSONDecodeError:
-        tags = {}
-    return date_from_tags(tags, os.path.getmtime(path))
+        fmt = {}
+    return start_from_metadata(os.path.basename(path), fmt.get("tags", {}),
+                               float(fmt.get("duration", 0) or 0), os.path.getmtime(path))

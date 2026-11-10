@@ -77,6 +77,9 @@ class CutConfig:
     jobs: int = 2
     # Prefix surfer folders with the recording date, e.g. 20261109_surfer_1
     date_prefix: bool = True
+    # When the video started recording, "YYYY-MM-DD HH:MM:SS" local time. Empty = read
+    # it from the file name / metadata. Used for folder dates and clip file names.
+    recording_start: str = ""
 
 
 @dataclass
@@ -191,6 +194,12 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
         raise ValueError("detection.backend must be 'openvino' or 'torch'")
     if cfg.cut.mode not in ("reencode", "copy"):
         raise ValueError("cut.mode must be 'reencode' or 'copy'")
+    if cfg.cut.recording_start:
+        from datetime import datetime
+        try:
+            datetime.fromisoformat(str(cfg.cut.recording_start))
+        except ValueError:
+            raise ValueError("cut.recording_start must look like 2026-11-09 18:30:00") from None
     if not isinstance(cfg.surfers.people, dict):
         raise ValueError("surfers.people must be a mapping of name -> list of times")
     if len(cfg.detection.zone) < 3:

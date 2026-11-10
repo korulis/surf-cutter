@@ -52,3 +52,5 @@ cut:
   preset: veryfast         # x264 speed preset
   jobs: 2                  # clips cut in parallel
   date_prefix: true        # surfer folders named YYYYMMDD_<surfer> (date the video was recorded)
+  recording_start: ""      # "2026-11-09 18:30:00" if the file's own time is wrong; clips are
+                           # named <start + ride time>_ride_NNN.mp4, e.g. 2026-11-09-18-42-05_ride_007.mp4

@@ -43,7 +43,7 @@ session_rides/
   rides.csv            id, surfer, clip_start, clip_end (seconds or mm:ss), duration, at
   rides_preview.jpg    one thumbnail per ride, for spotting false detections
   surfers.jpg          one row per surfer group, so you can see who is who
-  20261109_surfer_1/ride_001_00m12s.mp4
+  20261109_surfer_1/2026-11-09-18-30-12_ride_001.mp4
   20261109_surfer_2/...
   detections.json      detection cache
 ```
@@ -51,7 +51,10 @@ session_rides/
 The `surfer` column in `rides.csv` is the folder name. Change it to a real name
 (e.g. `Karolis`) or fix a wrong grouping, then run `surfcut cut`. Folders are prefixed
 with the date the video was recorded (from its metadata, else the file date), e.g.
-`20261109_Karolis`; turn that off with `--date-prefix false`.
+`20261109_Karolis`; turn that off with `--date-prefix false`. Clip files are named by
+the wall-clock time the clip starts (recording start + time into the video). The
+recording start is read from the file name (Android: `20261110_103119664.mp4`), else
+the video's metadata; if it's wrong, set `cut.recording_start: "2026-11-09 18:30:00"`.
 
 ## Naming surfers
 
