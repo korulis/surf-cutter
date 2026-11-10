@@ -26,7 +26,9 @@ def cluster(feats: np.ndarray, count: int) -> np.ndarray:
     if n == 1:
         return np.zeros(1, dtype=int)
     if count and count > 0:
-        model = AgglomerativeClustering(n_clusters=min(count, n), linkage="average")
+        # Ward keeps groups compact; average linkage let one odd ride (lying on the
+        # board, a hand over the lens) take a whole group and merged real surfers.
+        model = AgglomerativeClustering(n_clusters=min(count, n), linkage="ward")
     else:
         model = AgglomerativeClustering(n_clusters=None, distance_threshold=0.6,
                                         linkage="average")
