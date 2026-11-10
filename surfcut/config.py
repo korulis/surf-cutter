@@ -45,7 +45,7 @@ class RideConfig:
     pre_roll: float = 0.0
     post_roll: float = 2.0
     gap_merge: float = 1.0
-    min_duration: float = 0.5
+    min_duration: float = 1.5
     # A detection continues a ride if its feet are within
     #   max_jump + max_speed * (seconds since the ride was last seen)
     # of where the ride was last seen (distances in frame widths).
