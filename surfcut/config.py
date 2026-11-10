@@ -63,6 +63,10 @@ class RideConfig:
 class SurferConfig:
     enabled: bool = True
     count: int = 6  # 0 = estimate automatically
+    # Optional: name -> times (seconds or mm:ss) inside example rides of that person.
+    # When set, every ride goes to the person with the most similar example ride and
+    # `count` is ignored. Give several examples for very different looks (e.g. lying down).
+    people: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -109,7 +113,7 @@ FLAG_NAMES = {
     ("cut", "jobs"): "--jobs",
 }
 
-NOT_CLI = {("detection", "zone")}
+NOT_CLI = {("detection", "zone"), ("surfers", "people")}
 
 
 def _flag(section: str, key: str) -> str:
@@ -187,6 +191,8 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
         raise ValueError("detection.backend must be 'openvino' or 'torch'")
     if cfg.cut.mode not in ("reencode", "copy"):
         raise ValueError("cut.mode must be 'reencode' or 'copy'")
+    if not isinstance(cfg.surfers.people, dict):
+        raise ValueError("surfers.people must be a mapping of name -> list of times")
     if len(cfg.detection.zone) < 3:
         raise ValueError("detection.zone needs at least 3 points")
     return cfg

@@ -48,7 +48,7 @@ def cmd_run(args) -> int:
 
     if cfg.surfers.enabled:
         from .identify import assign_surfers
-        assign_surfers(rides, sigs, cfg.surfers.count)
+        assign_surfers(rides, sigs, cfg.surfers.count, cfg.surfers.people)
     else:
         for r in rides:
             r.surfer = "clips"

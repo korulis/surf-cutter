@@ -14,7 +14,8 @@ Pipeline: `video.iter_frames` (ffmpeg decode at sample_fps) → `detect.detect` 
 OpenVINO, caches ALL person boxes to `detections.json` + per-box colour signatures from `signature.py`
 to `detections_signatures.npy`) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
 linking, duplicate-box suppression, pre/post roll; pure + unit-tested) → `identify.assign_surfers`
-(median signature per ride, agglomerative clustering) → `cut.write_csv` → `cut.cut_clips`.
+(median signature per ride; ward clustering, or with `surfers.people` name → example
+times, groups grown from those example rides) → `cut.write_csv` → `cut.cut_clips`.
 - Don't reintroduce a tracker (ByteTrack): at low sample fps it silently drops fast-moving riders.
 - Models are cached in `~/.cache/surfcut` (override with `SURFCUT_MODEL_DIR`).
 - `config.py`: dataclasses; precedence CLI flag > YAML (`-c`, else ./surfcut.yaml or ./config.yaml) > defaults.

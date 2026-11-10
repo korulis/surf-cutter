@@ -39,6 +39,12 @@ ride:
 surfers:
   enabled: true            # sort clips into one folder per surfer   (--sort-surfers no)
   count: 6                 # number of surfers; 0 = estimate          (--surfers)
+  # Name the surfers: for each person, one or more times (mm:ss or seconds) that fall
+  # inside one of their rides (see rides.csv / surfers.jpg). Every other ride goes to
+  # the person whose example looks most alike, and folders get these names.
+  # people:
+  #   Joana: ["03:10", "49:00"]   # standing, and lying on the board
+  #   Mantas: ["01:20"]
 
 cut:
   mode: copy               # copy = instant but keyframe-aligned; reencode = frame-accurate  (--mode)

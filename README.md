@@ -53,6 +53,27 @@ The `surfer` column in `rides.csv` is the folder name. Change it to a real name
 with the date the video was recorded (from its metadata, else the file date), e.g.
 `20261109_Karolis`; turn that off with `--date-prefix false`.
 
+## Naming surfers
+
+Colour grouping gets most rides right but can't know names, and it struggles with
+someone who looks different on some rides (lying on the board, hidden in spray) or
+two people dressed alike. Put the names in the video's `surfcut.yaml`, each with one
+or more times (mm:ss) that fall inside one of that person's rides:
+
+```yaml
+surfers:
+  people:
+    Joana: ["03:10", "49:00"]   # standing, and lying on the board
+    Mantas: ["01:30"]
+    Helmet: ["00:10", "02:45"]
+```
+
+Rerun `surfcut run` (cached, seconds). Groups grow out from these examples: each ride
+joins whoever its most similar already-named ride belongs to. Check `surfers.jpg`; if a
+ride is still wrong, add its time to the right person and rerun. Folders get the names
+(`20261109_Joana/`), and since they come from the config they survive re-cuts, which
+renaming folders by hand does not.
+
 ## Configuration
 
 All settings live in `config.example.yaml` with comments. Copy it to `surfcut.yaml`
