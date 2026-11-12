@@ -12,7 +12,6 @@ import os
 
 # OpenCV's bundled Qt prints dozens of harmless font/locale warnings; keep the terminal clean.
 os.environ.setdefault("QT_LOGGING_RULES", "*.debug=false;*.warning=false;default.warning=false")
-os.environ.setdefault("QT_QPA_PLATFORM", "xcb")  # what Qt picks on GNOME anyway, minus the warning
 
 import cv2  # noqa: E402  (after the environment variable above)
 
