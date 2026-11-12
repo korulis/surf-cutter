@@ -85,6 +85,15 @@ def find_sides(bg: np.ndarray) -> Sides | None:
     if mask.sum() < 0.1 * H * W:
         return None
     tops = np.array([np.argmax(mask[:, x]) if mask[:, x].any() else -1 for x in range(W)])
+    # Sunlight can wash out the top of a wall to a pale grey-blue (Virgis, right wall):
+    # carry each column's wall top on up through faintly blue pixels to the beige deck.
+    hsv = cv2.cvtColor(cv2.GaussianBlur(bg, (5, 5), 0), cv2.COLOR_BGR2HSV)
+    faint = (hsv[..., 0] >= 95) & (hsv[..., 0] <= 128) & (hsv[..., 1] >= 12)
+    for x in range(W):
+        y = tops[x]
+        while y > 0 and faint[y - 1, x]:
+            y -= 1
+        tops[x] = y
     # Near edge: the lowest row that is still mostly pool, scanning up from the bottom.
     frac = mask.mean(axis=1)
     bottom = H
