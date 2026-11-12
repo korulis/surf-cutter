@@ -40,7 +40,9 @@ Enter or `s` saves (to the video's `surfcut.yaml`); Esc or closing the window ca
 
 How to draw it (Citywave Vilnius):
 
-1. Start at the two bottom corners of the frame.
+1. Start at the bottom corners of the pool: the frame's bottom corners if the pool
+   reaches the bottom of the frame, otherwise the near pool edge, so the grey floor
+   where people walk in front of the camera is left out.
 2. Go up each side to where the pool ledge meets the edge of the frame.
 3. Follow the ledges up and back to the back line.
 4. Close the back line along the top of the wave crest. Not further back: the flat

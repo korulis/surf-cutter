@@ -10,7 +10,8 @@ import yaml
 
 # Wave-zone polygon in normalised (x, y) coordinates (0..1 of frame width/height).
 # Default fits the Citywave Vilnius tripod view (from the 2026-11-10 10:30 session):
-# bottom corners, up each side to where the pool ledge meets the frame edge, along
+# bottom corners (or the near pool edge if the floor shows), up each side to where
+# the pool ledge meets the frame edge, along
 # the ledges, and across the back along the top of the wave crest.
 DEFAULT_ZONE = [
     [0.2459, 0.36],
