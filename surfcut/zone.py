@@ -6,7 +6,14 @@ import cv2
 
 from .preview import draw_zone
 
-HELP = "left click: add point | right click: undo | Enter: save | r: reset | Esc: cancel"
+HELP = "left click: add point | right click: undo | Enter: save | r: reset | Esc or close: cancel"
+
+
+def _visible(win: str) -> bool:
+    try:
+        return cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) >= 1
+    except cv2.error:  # the Qt backend raises once the window is gone
+        return False
 
 
 def edit_zone(frame, initial: list) -> list | None:
@@ -35,6 +42,9 @@ def edit_zone(frame, initial: list) -> list | None:
                         cv2.LINE_AA)
             cv2.imshow(win, img)
             key = cv2.waitKey(30) & 0xFF
+            # Closed with the window's X button: treat as cancel (imshow would reopen it).
+            if not _visible(win):
+                return None
             if key in (13, 10) and len(pts) >= 3:
                 return [[round(x / W, 4), round(y / H, 4)] for x, y in pts]
             if key == 27:
@@ -42,4 +52,7 @@ def edit_zone(frame, initial: list) -> list | None:
             if key == ord("r"):
                 pts.clear()
     finally:
-        cv2.destroyWindow(win)
+        try:
+            cv2.destroyWindow(win)
+        except cv2.error:  # already closed by the user
+            pass
