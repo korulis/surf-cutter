@@ -20,10 +20,12 @@ import cv2
 import numpy as np
 
 SIDE_BAND = 0.25  # outer fraction of columns used to find each ledge
-# The sides stay this far (fraction of frame width) inside the ledges: people wait on
-# the walls to drop in and fallen surfers climb out there, and with the walls in the
-# zone one surfer's ride chains into the next (19:00: a 91 s ride became 225 s).
-INSET = 0.12
+# The sides stay this far inside the ledges, measured at right angles to the ledge
+# (fraction of frame width): people hold on to the walls, climb out and sit on them,
+# and with the walls in the zone one surfer's ride chains into the next (19:00:
+# 44 rides became 87). At right angles, so a wall seen face-on (Virgis, right) does
+# not lose more of the wave than one seen at a slant.
+INSET = 0.04
 
 
 @dataclass
@@ -32,6 +34,7 @@ class Sides:
     right: tuple[float, float]
     bottom: float  # y of the near pool edge (1.0 = frame bottom)
     back_wall: float  # y of the top of the back wall (the line can't go further back)
+    aspect: float = 16 / 9  # frame width / height
 
 
 def background(video: str, n: int = 11, width: int = 640) -> np.ndarray:
@@ -78,6 +81,43 @@ def _fit_x_of_y(xs: np.ndarray, ys: np.ndarray) -> tuple[float, float] | None:
     return float(a), float(b)
 
 
+def edge_strength(bg: np.ndarray) -> np.ndarray:
+    """Gradient magnitude, strongest over the colour channels: brightness or colour
+    steps both count, whatever the lighting."""
+    img = cv2.GaussianBlur(bg, (3, 3), 0).astype(np.float32)
+    mag = np.zeros(img.shape[:2], np.float32)
+    for c in range(3):
+        gx = cv2.Sobel(img[..., c], cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(img[..., c], cv2.CV_32F, 0, 1, ksize=3)
+        mag = np.maximum(mag, cv2.magnitude(gx, gy))
+    return mag
+
+
+def snap_to_edge(mag: np.ndarray, line: tuple[float, float], side: str, bottom: float,
+                 reach: float = 0.06) -> tuple[float, float]:
+    """Move a rough ledge line (x = a*y + b) onto the strongest straight edge near it.
+
+    The colour guess only says roughly where the wall top is; the ledge itself is a
+    sharp straight edge (coping against the wall face) under any lighting."""
+    H, W = mag.shape
+    a0, b0 = line
+    best, best_line = -1.0, line
+    ys_all = np.arange(0, int(bottom * H)) / H
+    for a in a0 * np.linspace(0.8, 1.2, 21):
+        for db in np.linspace(-reach, reach, int(2 * reach * W) + 1):
+            b = b0 + db + (a0 - a) * 0.5  # pivot around mid-height
+            xs = a * ys_all + b
+            band = (xs >= 0) & (xs < SIDE_BAND) if side == "left" else (xs > 1 - SIDE_BAND) & (xs < 1)
+            if band.sum() < 0.05 * H:
+                continue
+            px = (xs[band] * W).astype(int)
+            py = (ys_all[band] * H).astype(int)
+            score = float(np.median(mag[py, px]))  # median: the edge must run the whole way
+            if score > best:
+                best, best_line = score, (float(a), float(b))
+    return best_line
+
+
 def find_sides(bg: np.ndarray) -> Sides | None:
     """Ledge lines, near edge and back-wall top from the background image."""
     mask = pool_mask(bg)
@@ -109,6 +149,9 @@ def find_sides(bg: np.ndarray) -> Sides | None:
         if fit is None:
             return None
         lines.append(fit)
+    mag = edge_strength(bg)
+    lines = [snap_to_edge(mag, lines[0], "left", bottom / H),
+             snap_to_edge(mag, lines[1], "right", bottom / H)]
     # Back wall: top of the blue in the middle columns (the back wall is blue too).
     blue = blue_mask(bg)[:, int(W * 0.4):int(W * 0.6)]
     tops_mid = [int(np.argmax(c)) for c in blue.T if c[:bottom].any()]
@@ -117,13 +160,17 @@ def find_sides(bg: np.ndarray) -> Sides | None:
     (al, bl), (ar, br) = lines
     while back_wall < 1 and (ar * back_wall + br) - (al * back_wall + bl) < 0.25:
         back_wall += 0.01
-    return Sides((al, bl), (ar, br), min(1.0, bottom / H), back_wall)
+    return Sides((al, bl), (ar, br), min(1.0, bottom / H), back_wall, W / H)
 
 
 def inset(sides: Sides, d: float = INSET) -> Sides:
-    """The sides moved d (fraction of frame width) inwards from the ledges."""
-    return replace(sides, left=(sides.left[0], sides.left[1] + d),
-                   right=(sides.right[0], sides.right[1] - d))
+    """The sides moved inwards from the ledges by d (fraction of frame width),
+    measured at right angles to each ledge."""
+    def shift(a):  # horizontal shift that moves the line x = a*y + b by d at right angles
+        k = a * sides.aspect  # slope in pixels (dx/dy)
+        return d * float(np.hypot(1.0, k))
+    (al, bl), (ar, br) = sides.left, sides.right
+    return replace(sides, left=(al, bl + shift(al)), right=(ar, br - shift(ar)))
 
 
 def polygon(sides: Sides, back: float) -> list[list[float]]:
