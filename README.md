@@ -33,6 +33,12 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 .venv/bin/surfcut zone session.mp4
 ```
 
+The zone editor opens on one frame with the current zone in yellow. Drag a red corner
+to move it; click anywhere else to add a corner (it joins the nearest side); right-click
+a corner to delete it; `r` clears everything so you can click a new outline from scratch.
+Enter saves, Esc (or closing the window) cancels. The zone should cover the water where
+people ride, not the deck or the flat water behind the wave.
+
 Detection is cached in `<output>/detections.json`, so re-running `run` with different
 ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.
 
