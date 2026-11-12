@@ -57,6 +57,17 @@ the wall-clock time the clip starts (recording start + time into the video). The
 recording start is read from the file name (Android: `20261110_103119664.mp4`), else
 the video's metadata; if it's wrong, set `cut.recording_start: "2026-11-09 18:30:00"`.
 
+## Who is who
+
+Each detected person gets a re-identification fingerprint (Intel's
+`person-reidentification-retail-0288`, ~1 MB, downloaded once into `~/.cache/surfcut`).
+Unlike clothing colours it still recognises someone lying on the board or half hidden
+in foam. The surfers are the groups with at least `min_rides` (5) rides; every ride
+goes to the most similar surfer. Rides that look like nobody (people walking past the
+camera, camera setup, one-off guests, the end of the previous session) go to
+`unsorted/` instead of taking a surfer's folder. `--feature colour` uses the old
+clothing-colour grouping.
+
 ## Naming surfers
 
 Colour grouping gets most rides right but can't know names, and it struggles with
@@ -90,8 +101,8 @@ Measured on a 4-core i7-8550U laptop (no GPU) with a 31-minute 720p HEVC video:
 
 | step | time |
 |---|---|
-| detection at `--sample-fps 5` | ~11 min |
-| detection at the default 30 fps | roughly real time (~30 min) |
+| detection at `--sample-fps 5` | ~11 min (before 2026-11-12: 480 px, no re-ID; now measured below) |
+| detection at 30 fps | roughly real time (~30 min) |
 | re-running with other ride/zone/surfer settings (cached) | ~20 s |
 | cutting 56 clips, `--mode reencode` | ~9 min |
 | cutting, `--mode copy` | seconds (cuts snap to keyframes) |

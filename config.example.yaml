@@ -6,9 +6,9 @@ detection:
   model: yolo11n.pt        # YOLO weights; yolo11s.pt is more accurate but ~3x slower
   backend: openvino        # openvino (~3x faster on Intel CPUs) | torch
   sample_fps: 5.0          # frames analysed per second of video (1 fps splits rides)
-  conf: 0.3                # minimum person-detection confidence
-  imgsz: 480               # inference size in pixels
-  decode_width: 640        # frames are decoded at this width (also used for clothing colours)
+  conf: 0.2                # minimum person-detection confidence (low: finds surfers lying in foam)
+  imgsz: 640               # inference size in pixels
+  decode_width: 1280       # frames are decoded at this width (also used for colour/re-ID crops)
   min_box_height: 0.0      # ignore person boxes shorter than this fraction of frame height
   max_box_height: 0.55     # ignore taller boxes (people walking in front of the camera)
   # Wave-zone polygon, normalised (x, y) 0..1. A person counts as riding when the
@@ -39,6 +39,10 @@ ride:
 surfers:
   enabled: true            # sort clips into one folder per surfer   (--sort-surfers no)
   count: 6                 # number of surfers; 0 = estimate          (--surfers)
+  feature: reid            # reid = person re-identification model; colour = clothing colours
+  min_rides: 5             # a surfer needs this many rides; smaller groups go to unsorted/
+  extra_groups: 2          # look for count + this many groups when finding the surfers
+  junk_distance: 4.3       # rides this far (x typical) from every surfer go to unsorted/
   # Name the surfers: for each person, one or more times (mm:ss or seconds) that fall
   # inside one of their rides (see rides.csv / surfers.jpg). Every other ride goes to
   # the person whose example looks most alike, and folders get these names.

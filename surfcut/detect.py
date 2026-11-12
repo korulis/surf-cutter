@@ -1,8 +1,8 @@
 """Person detection over the sampled video, cached to disk.
 
 All person boxes are cached (not just those inside the zone), together with a
-clothing-colour signature per box, so the zone, ride and surfer parameters can be
-retuned without re-running the slow detection step.
+clothing-colour signature and a re-ID embedding per box, so the zone, ride and
+surfer parameters can be retuned without re-running the slow detection step.
 
 No tracker is used: at a few frames per second a surfer moves too far between
 frames for IoU-based trackers, which then silently drop them. Rides are built
@@ -19,10 +19,11 @@ import numpy as np
 from tqdm import tqdm
 
 from .config import DetectionConfig
+from . import reid as reid_mod
 from .signature import SIG_LEN, box_signature
 from .video import iter_frames, probe
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 MODEL_DIR = Path(os.environ.get("SURFCUT_MODEL_DIR", Path.home() / ".cache" / "surfcut"))
 MIN_SIG_HEIGHT = 0.08  # don't bother computing colour for tiny boxes
 
@@ -42,12 +43,15 @@ def _cache_key(video: str, cfg: DetectionConfig) -> dict:
     }
 
 
-def _paths(cache: Path) -> tuple[Path, Path]:
-    return cache, cache.with_name(cache.stem + "_signatures.npy")
+def _paths(cache: Path) -> tuple[Path, Path, Path]:
+    return (cache, cache.with_name(cache.stem + "_signatures.npy"),
+            cache.with_name(cache.stem + "_reid.npy"))
 
 
-def load_cached(cache: Path, video: str, cfg: DetectionConfig) -> tuple[dict, np.ndarray] | None:
-    jpath, spath = _paths(cache)
+def load_cached(cache: Path, video: str, cfg: DetectionConfig
+                ) -> tuple[dict, np.ndarray, np.ndarray | None] | None:
+    """(data, colour signatures, re-ID embeddings or None) if the cache matches."""
+    jpath, spath, rpath = _paths(cache)
     if not jpath.exists() or not spath.exists():
         return None
     try:
@@ -59,7 +63,10 @@ def load_cached(cache: Path, video: str, cfg: DetectionConfig) -> tuple[dict, np
     sigs = np.load(spath)
     if len(sigs) != len(data["detections"]):
         return None
-    return data, sigs
+    reid = np.load(rpath) if rpath.exists() else None
+    if reid is not None and len(reid) != len(sigs):
+        reid = None
+    return data, sigs, reid
 
 
 def load_model(cfg: DetectionConfig):
@@ -87,15 +94,21 @@ def load_model(cfg: DetectionConfig):
     return YOLO(str(weights))
 
 
-def detect(video: str, cfg: DetectionConfig, cache: Path) -> tuple[dict, np.ndarray]:
+def detect(video: str, cfg: DetectionConfig, cache: Path
+           ) -> tuple[dict, np.ndarray, np.ndarray | None]:
     """Detect people in the video.
 
-    Returns (data, signatures). data["detections"] is a list of
+    Returns (data, signatures, reid). data["detections"] is a list of
     [t, -1, x1, y1, x2, y2, conf] (box coords normalised to 0..1); signatures[i]
-    is the colour signature for detection i (zeros for tiny boxes).
+    is the colour signature for detection i (zeros for tiny boxes) and reid[i] its
+    re-ID embedding (zeros if it couldn't be computed; reid is None if the model
+    is unavailable).
     """
     info = probe(video)
     model = load_model(cfg)
+    reid_model = reid_mod.load(MODEL_DIR)
+    embs: list[np.ndarray] = []
+    zero_emb = np.zeros(reid_mod.EMB_LEN, np.float16)
     total = int(info.duration * cfg.sample_fps)
     dets: list[list] = []
     sigs: list[np.ndarray] = []
@@ -111,6 +124,9 @@ def detect(video: str, cfg: DetectionConfig, cache: Path) -> tuple[dict, np.ndar
             dets.append([round(t, 3), -1, *box, round(c, 3)])
             sig = box_signature(frame, box) if box[3] - box[1] >= MIN_SIG_HEIGHT else None
             sigs.append(zero if sig is None else sig.astype(np.float16))
+            if reid_model is not None:
+                e = reid_model.embed(frame, box)
+                embs.append(zero_emb if e is None else e.astype(np.float16))
 
     data = {
         "key": _cache_key(video, cfg),
@@ -119,8 +135,15 @@ def detect(video: str, cfg: DetectionConfig, cache: Path) -> tuple[dict, np.ndar
         "detections": dets,
     }
     sig_arr = np.array(sigs, np.float16).reshape(len(sigs), SIG_LEN)
-    jpath, spath = _paths(cache)
+    reid_arr = None
+    if reid_model is not None:
+        reid_arr = np.array(embs, np.float16).reshape(len(embs), reid_mod.EMB_LEN)
+    jpath, spath, rpath = _paths(cache)
     jpath.parent.mkdir(parents=True, exist_ok=True)
     np.save(spath, sig_arr)
+    if reid_arr is not None:
+        np.save(rpath, reid_arr)
+    elif rpath.exists():
+        rpath.unlink()
     jpath.write_text(json.dumps(data))
-    return data, sig_arr
+    return data, sig_arr, reid_arr

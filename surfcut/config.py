@@ -30,9 +30,10 @@ class DetectionConfig:
     # openvino = ~3x faster on Intel CPUs (model is exported once and cached); torch = plain PyTorch
     backend: str = "openvino"
     sample_fps: float = 5.0
-    conf: float = 0.3
-    imgsz: int = 480  # inference size
-    decode_width: int = 640  # frames are decoded at this width (also used for colour crops)
+    # Low enough to keep finding a surfer lying on the board in foam (pop-ups).
+    conf: float = 0.2
+    imgsz: int = 640  # inference size
+    decode_width: int = 1280  # frames are decoded at this width (also used for colour/re-ID crops)
     # Ignore boxes shorter than this fraction of the frame height (heads of swimmers etc.)
     min_box_height: float = 0.0
     # Ignore boxes taller than this: people walking right in front of the camera.
@@ -63,6 +64,16 @@ class RideConfig:
 class SurferConfig:
     enabled: bool = True
     count: int = 6  # 0 = estimate automatically
+    # What tells surfers apart: reid = a person re-identification model (copes with
+    # pose changes like lying on the board); colour = clothing-colour histograms.
+    feature: str = "reid"
+    # Surfers are the groups with at least this many rides; every ride then goes to
+    # the most similar surfer. Smaller groups (stray people, camera setup, one-off
+    # guests) go to unsorted/ instead of taking a surfer's folder.
+    min_rides: int = 5
+    extra_groups: int = 2  # look for this many more groups than `count` when finding surfers
+    # A ride further than this from every surfer (x the typical distance) is unsorted.
+    junk_distance: float = 4.3
     # Optional: name -> times (seconds or mm:ss) inside example rides of that person.
     # When set, every ride goes to the person with the most similar example ride and
     # `count` is ignored. Give several examples for very different looks (e.g. lying down).
@@ -200,6 +211,8 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
             datetime.fromisoformat(str(cfg.cut.recording_start))
         except ValueError:
             raise ValueError("cut.recording_start must look like 2026-11-09 18:30:00") from None
+    if cfg.surfers.feature not in ("reid", "colour"):
+        raise ValueError("surfers.feature must be 'reid' or 'colour'")
     if not isinstance(cfg.surfers.people, dict):
         raise ValueError("surfers.people must be a mapping of name -> list of times")
     if len(cfg.detection.zone) < 3:

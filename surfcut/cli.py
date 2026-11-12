@@ -33,10 +33,10 @@ def cmd_run(args) -> int:
     cached = None if args.redetect else load_cached(cache, args.video, cfg.detection)
     if cached is None:
         print(f"Detecting surfers in {args.video} (this is the slow part)...")
-        data, sigs = detect(args.video, cfg.detection, cache)
+        data, sigs, reid = detect(args.video, cfg.detection, cache)
     else:
         print(f"Using cached detections from {cache}")
-        data, sigs = cached
+        data, sigs, reid = cached
 
     info = data["info"]
     zone_image(args.video, cfg.detection.zone, info["duration"] / 2, out / "zone.jpg")
@@ -49,7 +49,7 @@ def cmd_run(args) -> int:
 
     if cfg.surfers.enabled:
         from .identify import assign_surfers
-        assign_surfers(rides, sigs, cfg.surfers.count, cfg.surfers.people)
+        assign_surfers(rides, sigs, cfg.surfers, reid)
     else:
         for r in rides:
             r.surfer = "clips"

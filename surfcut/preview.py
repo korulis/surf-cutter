@@ -93,7 +93,7 @@ def surfers_sheet(rides: list[Ride], snaps, path: Path, per_row: int = 12,
     tw, th = size
     label_w = 110
     rows = []
-    for name in sorted(groups, key=lambda s: (len(s), s)):
+    for name in sorted(groups, key=lambda s: (s == "unsorted", len(s), s)):
         items = groups[name][:per_row]
         row = np.zeros((th, label_w + per_row * tw, 3), np.uint8)
         cv2.putText(row, name, (4, th // 2), cv2.FONT_HERSHEY_SIMPLEX, 0.5,

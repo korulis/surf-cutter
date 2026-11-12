@@ -12,10 +12,12 @@ sorted per surfer. CPU-only; uses YOLO person tracking + ffmpeg.
 ## Architecture (`surfcut/`)
 Pipeline: `video.iter_frames` (ffmpeg decode at sample_fps) → `detect.detect` (YOLO predict via
 OpenVINO, caches ALL person boxes to `detections.json` + per-box colour signatures from `signature.py`
-to `detections_signatures.npy`) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
+to `detections_signatures.npy` + re-ID embeddings to `detections_reid.npy`) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
 linking, duplicate-box suppression, pre/post roll; pure + unit-tested) → `identify.assign_surfers`
-(median signature per ride; ward clustering, or with `surfers.people` name → example
-times, groups grown from those example rides) → `cut.write_csv` → `cut.cut_clips`.
+(ride feature = median re-ID embedding from `reid.py`, colour fallback; surfers = groups
+with ≥ min_rides rides, every ride to the nearest surfer or `unsorted` if far from all;
+with `surfers.people` name → example times, groups grown from those example rides) → `cut.write_csv` → `cut.cut_clips`.
+- Don't try tracking the board: COCO "surfboard" is found in ~1% of pop-up frames (see docs/features/2026-11-12-popups-reid.md).
 - Don't reintroduce a tracker (ByteTrack): at low sample fps it silently drops fast-moving riders.
 - Models are cached in `~/.cache/surfcut` (override with `SURFCUT_MODEL_DIR`).
 - `config.py`: dataclasses; precedence CLI flag > YAML (`-c`, else ./surfcut.yaml or ./config.yaml) > defaults.
