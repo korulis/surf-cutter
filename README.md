@@ -29,28 +29,39 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 #   edit session_rides/rides.csv (delete false rides, adjust times, rename surfers)
 .venv/bin/surfcut cut session.mp4                 # cuts exactly what rides.csv says
 
-# Different camera position: draw the wave zone (saved to surfcut.yaml next to the video)
+# Check or adjust the wave zone (saved to surfcut.yaml next to the video)
 .venv/bin/surfcut zone session.mp4
 ```
+
+### The wave zone
+
+A person counts as riding while their feet are inside the zone. By default it is found
+automatically for every video (`detection.zone: auto`), following the rules below:
+the pool walls and the near pool edge come from a person-free median frame, and the
+back line goes where the ride count stops falling as the line moves forward from the
+back wall (behind the crest, the people standing in the flat water add "rides").
+`surfcut run` prints where it put the back line, and `zone.jpg` shows the zone.
+If it looks wrong, run `surfcut zone`: the editor opens on the automatic zone, and
+whatever you save is used from then on instead.
 
 The zone editor opens on one frame with the current zone in yellow. Drag a red corner
 to move it; click anywhere else to add a corner (it joins the nearest side); right-click
 a corner to delete it; `r` clears everything so you can click a new outline from scratch.
 Enter or `s` saves (to the video's `surfcut.yaml`); Esc or closing the window cancels.
 
-How to draw it (Citywave Vilnius):
+How to draw it by hand (Citywave Vilnius), which is also what the automatic zone does:
 
 1. Start at the bottom corners of the pool: the frame's bottom corners if the pool
    reaches the bottom of the frame, otherwise the near pool edge, so the grey floor
    where people walk in front of the camera is left out.
 2. Go up each side to where the pool ledge meets the edge of the frame.
-3. Follow the ledges up and back to the back line.
+3. Follow the ledges up and back to the back line, keeping a little inside the pool
+   edge: people hold on to the walls, climb out and sit on them, and with the walls
+   in the zone one surfer's ride runs on into the next.
 4. Close the back line along the top of the wave crest. Not further back: the flat
    water behind the wave is where waiting and fallen surfers stand all session. Not
    lower: riders' feet reach a few percent below the crest. Jumps above the line are
    fine, since a ride only ends after 1.3 s outside the zone.
-
-A person counts as riding while their feet are inside the zone.
 
 Detection is cached in `<output>/detections.json`, so re-running `run` with different
 ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.

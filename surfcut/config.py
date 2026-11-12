@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 # Wave-zone polygon in normalised (x, y) coordinates (0..1 of frame width/height).
-# Default fits the Citywave Vilnius tripod view (from the 2026-11-10 10:30 session):
+# Fallback when the automatic zone can't find the pool. It fits the Citywave Vilnius tripod view (from the 2026-11-10 10:30 session):
 # bottom corners (or the near pool edge if the floor shows), up each side to where
 # the pool ledge meets the frame edge, along
 # the ledges, and across the back along the top of the wave crest.
@@ -37,7 +37,9 @@ class DetectionConfig:
     min_box_height: float = 0.0
     # Ignore boxes taller than this: people walking right in front of the camera.
     max_box_height: float = 0.55
-    zone: list = field(default_factory=lambda: [list(p) for p in DEFAULT_ZONE])
+    # "auto": found per video from the pool image and the detections (autozone.py);
+    # a list of points is your own zone and always wins.
+    zone: list | str = "auto"
 
 
 @dataclass
@@ -217,8 +219,9 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
         raise ValueError("surfers.feature must be 'reid' or 'colour'")
     if not isinstance(cfg.surfers.people, dict):
         raise ValueError("surfers.people must be a mapping of name -> list of times")
-    if len(cfg.detection.zone) < 3:
-        raise ValueError("detection.zone needs at least 3 points")
+    if cfg.detection.zone != "auto" and (not isinstance(cfg.detection.zone, list)
+                                         or len(cfg.detection.zone) < 3):
+        raise ValueError("detection.zone must be 'auto' or a list of at least 3 points")
     return cfg
 
 

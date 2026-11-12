@@ -46,8 +46,14 @@ def cmd_run(args) -> int:
         data, sigs, reid = cached
 
     info = data["info"]
-    zone_image(args.video, cfg.detection.zone, info["duration"] / 2, out / "zone.jpg")
-    rides = find_rides(data["detections"], cfg.detection.zone, info["duration"], cfg.ride,
+    zone = cfg.detection.zone
+    if zone == "auto":
+        from .autozone import auto_zone
+        zone, note = auto_zone(args.video, data["detections"], info["duration"], cfg.ride,
+                               cfg.detection, info["width"] / info["height"])
+        print(note + " Adjust it with `surfcut zone`.")
+    zone_image(args.video, zone, info["duration"] / 2, out / "zone.jpg")
+    rides = find_rides(data["detections"], zone, info["duration"], cfg.ride,
                        cfg.detection.min_box_height, info["width"] / info["height"],
                        cfg.detection.max_box_height)
     print(f"Found {len(rides)} rides.")
@@ -100,16 +106,27 @@ def cmd_zone(args) -> int:
     print(f"Zone config: {cfg_path}")
     cfg = load_config(cfg_path if cfg_path.exists() else None)
     frame = grab_frame(args.video, args.at)
+    zone = cfg.detection.zone
+    if zone == "auto":  # start from the automatic proposal
+        from .autozone import auto_zone
+        from .detect import load_cached
+        from .video import probe
+        cached = load_cached(_out_dir(args.video, None) / "detections.json", args.video,
+                             cfg.detection)
+        info = probe(args.video)
+        zone, note = auto_zone(args.video, cached[0]["detections"] if cached else None,
+                               info.duration, cfg.ride, cfg.detection, info.width / info.height)
+        print(note)
     if not args.preview_only:
-        zone = edit_zone_or_none(frame, cfg.detection.zone)
-        if zone is None:
+        edited = edit_zone_or_none(frame, zone)
+        if edited is None:
             print("Cancelled; zone unchanged.")
             return 1
-        cfg.detection.zone = zone
+        zone = edited
         save_zone(cfg_path, zone)
         print(f"Saved zone to {cfg_path}")
     preview = Path(args.preview) if args.preview else cfg_path.parent / "zone_preview.jpg"
-    cv2.imwrite(str(preview), draw_zone(frame, cfg.detection.zone))
+    cv2.imwrite(str(preview), draw_zone(frame, zone))
     print(f"Wrote {preview}")
     return 0
 

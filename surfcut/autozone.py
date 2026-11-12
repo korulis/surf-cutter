@@ -223,6 +223,29 @@ def crest_line(backs: list[float], counts: list[int], look: int = 3, flat: float
     return backs[-1]
 
 
+def guess_back(sides: Sides) -> float:
+    """Back line without detections: the crest sat 0.09-0.13 in front of the back
+    wall on all five measured sessions."""
+    return min(sides.back_wall + 0.12, sides.bottom - 0.1)
+
+
+def auto_zone(video: str, detections: list | None, duration: float, ride_cfg, det_cfg,
+              aspect: float) -> tuple[list, str]:
+    """The zone to use for a video, and a line saying how it was found."""
+    from .config import DEFAULT_ZONE
+
+    bg = background(video)
+    zone, sides, backs, counts = propose(bg, detections, duration, ride_cfg, det_cfg, aspect)
+    if sides is None:
+        return [list(p) for p in DEFAULT_ZONE], ("Auto zone: couldn't find the pool walls; "
+                                                 "using the default zone. Draw one with `surfcut zone`.")
+    if zone is None:
+        back = guess_back(sides)
+        return polygon(inset(sides), back), (f"Auto zone: back line guessed at {back:.2f} "
+                                             "(run `surfcut run` first to place it on the wave crest).")
+    return zone, f"Auto zone: back line on the wave crest at {zone[0][1]:.2f}."
+
+
 def propose(bg: np.ndarray, detections: list | None, duration: float, ride_cfg, det_cfg,
             aspect: float, step: float = 0.01, span: float = 0.4, margin: float = 0.0):
     """(zone, sides, backs, counts); zone is None when the pool can't be found."""

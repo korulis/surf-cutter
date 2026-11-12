@@ -12,7 +12,7 @@ sorted per surfer. CPU-only; uses YOLO person tracking + ffmpeg.
 ## Architecture (`surfcut/`)
 Pipeline: `video.iter_frames` (ffmpeg decode at sample_fps) → `detect.detect` (YOLO predict via
 OpenVINO, caches ALL person boxes to `detections.json` + per-box colour signatures from `signature.py`
-to `detections_signatures.npy` + re-ID embeddings to `detections_reid.npy`) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
+to `detections_signatures.npy` + re-ID embeddings to `detections_reid.npy`) → zone (`detection.zone`, default `auto`: `autozone.py` finds walls/near edge in a median frame and the back line where the ride count levels off; an explicit polygon wins) → `rides.find_rides` (foot point in zone polygon, nearest-neighbour
 linking, duplicate-box suppression, pre/post roll; pure + unit-tested) → `identify.assign_surfers`
 (ride feature = median re-ID embedding from `reid.py`, colour fallback; surfers = groups
 with ≥ min_rides rides, every ride to the nearest surfer or `unsorted` if far from all;
