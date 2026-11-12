@@ -83,3 +83,40 @@ def test_start_from_other_tags_and_mtime():
     mtime = datetime(2026, 10, 6, 21, 0).timestamp()
     assert start_from_metadata("x.mp4", {"creation_time": "1970-01-01T00:00:00Z"}, 1800, mtime) \
         == datetime(2026, 10, 6, 20, 30)
+
+
+def test_config_next_to_video_wins(tmp_path, monkeypatch):
+    from surfcut.config import find_default_config
+    vdir, cwd = tmp_path / "video", tmp_path / "cwd"
+    vdir.mkdir(), cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    assert find_default_config(vdir / "a.mp4") is None
+    (cwd / "surfcut.yaml").write_text("{}\n")
+    assert find_default_config(vdir / "a.mp4").resolve() == (cwd / "surfcut.yaml").resolve()
+    (vdir / "surfcut.yaml").write_text("{}\n")
+    assert find_default_config(vdir / "a.mp4") == vdir / "surfcut.yaml"
+
+
+def test_save_zone_keeps_comments_and_other_settings(tmp_path):
+    from surfcut.config import save_zone
+    p = tmp_path / "surfcut.yaml"
+    p.write_text("# camera on the left\ndetection:\n  zone:\n    - [0.1, 0.1]\n    - [0.9, 0.1]\n"
+                 "    - [0.5, 0.9]\n  conf: 0.25\n\n# names\nsurfers:\n  count: 3\n")
+    save_zone(p, [[0, 0], [1, 0], [1, 1], [0, 1]])
+    text = p.read_text()
+    assert "# camera on the left" in text and "# names" in text
+    cfg = load_config(p)
+    assert cfg.detection.zone == [[0, 0], [1, 0], [1, 1], [0, 1]]
+    assert cfg.detection.conf == 0.25 and cfg.surfers.count == 3
+
+
+def test_save_zone_creates_or_adds_section(tmp_path):
+    from surfcut.config import save_zone
+    new = tmp_path / "new.yaml"
+    save_zone(new, [[0, 0], [1, 0], [1, 1]])
+    assert load_config(new).detection.zone == [[0, 0], [1, 0], [1, 1]]
+    other = tmp_path / "other.yaml"
+    other.write_text("surfers:\n  count: 2\n")
+    save_zone(other, [[0, 0], [1, 0], [1, 1]])
+    cfg = load_config(other)
+    assert cfg.detection.zone == [[0, 0], [1, 0], [1, 1]] and cfg.surfers.count == 2

@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 
 from . import __version__
-from .config import add_config_args, find_default_config, load_config, save_config
+from .config import add_config_args, find_default_config, load_config, save_zone
 from .preview import draw_zone, ride_snapshots, rides_preview, surfers_sheet, zone_image
 
 
@@ -20,11 +20,18 @@ def _out_dir(video: str, out: str | None) -> Path:
     return v.with_name(f"{v.stem}_rides")
 
 
+def _say_config(args) -> None:
+    path = args.config or find_default_config(args.video)
+    print(f"Config: {path}" if path else "Config: built-in defaults (no surfcut.yaml next to "
+          "the video or in the current directory)")
+
+
 def cmd_run(args) -> int:
     from .cut import read_csv, cut_clips, write_csv
     from .detect import detect, load_cached
     from .rides import find_rides
 
+    _say_config(args)
     cfg = load_config(args.config, args)
     out = _out_dir(args.video, args.output)
     out.mkdir(parents=True, exist_ok=True)
@@ -72,6 +79,7 @@ def cmd_run(args) -> int:
 def cmd_cut(args) -> int:
     from .cut import cut_clips, read_csv
 
+    _say_config(args)
     cfg = load_config(args.config, args)
     out = _out_dir(args.video, args.output)
     rides_csv = Path(args.rides) if args.rides else out / "rides.csv"
@@ -87,7 +95,9 @@ def cmd_cut(args) -> int:
 def cmd_zone(args) -> int:
     from .video import grab_frame
 
-    cfg_path = Path(args.config) if args.config else (find_default_config() or Path("surfcut.yaml"))
+    cfg_path = (Path(args.config) if args.config else
+                find_default_config(args.video) or Path(args.video).parent / "surfcut.yaml")
+    print(f"Zone config: {cfg_path}")
     cfg = load_config(cfg_path if cfg_path.exists() else None)
     frame = grab_frame(args.video, args.at)
     if not args.preview_only:
@@ -96,9 +106,9 @@ def cmd_zone(args) -> int:
             print("Cancelled; zone unchanged.")
             return 1
         cfg.detection.zone = zone
-        save_config(cfg, cfg_path)
+        save_zone(cfg_path, zone)
         print(f"Saved zone to {cfg_path}")
-    preview = Path(args.preview) if args.preview else Path("zone_preview.jpg")
+    preview = Path(args.preview) if args.preview else cfg_path.parent / "zone_preview.jpg"
     cv2.imwrite(str(preview), draw_zone(frame, cfg.detection.zone))
     print(f"Wrote {preview}")
     return 0

@@ -29,7 +29,7 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 #   edit session_rides/rides.csv (delete false rides, adjust times, rename surfers)
 .venv/bin/surfcut cut session.mp4                 # cuts exactly what rides.csv says
 
-# Different camera position: draw the wave zone (saved to ./surfcut.yaml)
+# Different camera position: draw the wave zone (saved to surfcut.yaml next to the video)
 .venv/bin/surfcut zone session.mp4
 ```
 
@@ -98,7 +98,8 @@ renaming folders by hand does not.
 ## Configuration
 
 All settings live in `config.example.yaml` with comments. Copy it to `surfcut.yaml`
-(read automatically from the current directory) or pass `-c file.yaml`. Every key also
+next to the video (or in the current directory; next to the video wins) or pass
+`-c file.yaml`. Each command prints which config file it used. Every key also
 has a flag (`surfcut run --help`); precedence is flag > file > built-in default.
 
 ## Speed

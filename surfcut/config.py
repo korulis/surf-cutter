@@ -181,18 +181,21 @@ def _apply(cfg: Config, data: dict) -> None:
             setattr(target, key, value)
 
 
-def find_default_config() -> Path | None:
-    for name in ("surfcut.yaml", "config.yaml"):
-        p = Path(name)
-        if p.exists():
-            return p
+def find_default_config(video: str | Path | None = None) -> Path | None:
+    """surfcut.yaml / config.yaml next to the video first, then in the current directory."""
+    dirs = ([Path(video).parent] if video else []) + [Path(".")]
+    for d in dirs:
+        for name in ("surfcut.yaml", "config.yaml"):
+            p = d / name
+            if p.exists():
+                return p
     return None
 
 
 def load_config(path: str | Path | None, args: argparse.Namespace | None = None) -> Config:
     cfg = Config()
     if path is None:
-        path = find_default_config()
+        path = find_default_config(getattr(args, "video", None))
     if path is not None:
         with open(path) as fh:
             _apply(cfg, yaml.safe_load(fh) or {})
@@ -223,3 +226,26 @@ def load_config(path: str | Path | None, args: argparse.Namespace | None = None)
 def save_config(cfg: Config, path: str | Path) -> None:
     with open(path, "w") as fh:
         yaml.safe_dump(cfg.to_dict(), fh, sort_keys=False, default_flow_style=None)
+
+
+def save_zone(path: str | Path, zone: list) -> None:
+    """Write detection.zone into a config file, leaving everything else (comments,
+    other settings) as it is; creates the file if needed."""
+    path = Path(path)
+    lines = path.read_text().splitlines() if path.exists() else []
+    block = ["  zone:"] + [f"    - [{x}, {y}]" for x, y in zone]
+    top = lambda line: line and not line[0].isspace() and not line.startswith("#")
+    det = next((i for i, l in enumerate(lines) if l.rstrip() == "detection:"), None)
+    if det is None:
+        lines = (lines + [""] if lines else []) + ["detection:"] + block
+    else:
+        end = next((i for i in range(det + 1, len(lines)) if top(lines[i])), len(lines))
+        z = next((i for i in range(det + 1, end) if lines[i].strip().startswith("zone:")), None)
+        if z is None:
+            lines[det + 1:det + 1] = block
+        else:
+            stop = z + 1
+            while stop < end and lines[stop].startswith("    "):
+                stop += 1  # the old zone's points (indented deeper than "zone:")
+            lines[z:stop] = block
+    path.write_text("\n".join(lines) + "\n")

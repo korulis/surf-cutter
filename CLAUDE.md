@@ -20,7 +20,7 @@ with `surfers.people` name → example times, groups grown from those example ri
 - Don't try tracking the board: COCO "surfboard" is found in ~1% of pop-up frames (see docs/features/2026-11-12-popups-reid.md).
 - Don't reintroduce a tracker (ByteTrack): at low sample fps it silently drops fast-moving riders.
 - Models are cached in `~/.cache/surfcut` (override with `SURFCUT_MODEL_DIR`).
-- `config.py`: dataclasses; precedence CLI flag > YAML (`-c`, else ./surfcut.yaml or ./config.yaml) > defaults.
+- `config.py`: dataclasses; precedence CLI flag > YAML (`-c`, else surfcut.yaml/config.yaml next to the video, then in the cwd) > defaults.
   Flags are generated from dataclass fields; add a field and it gets a flag automatically.
 - Zone coordinates are normalised 0..1.
 
