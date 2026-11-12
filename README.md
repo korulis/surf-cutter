@@ -36,8 +36,18 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 The zone editor opens on one frame with the current zone in yellow. Drag a red corner
 to move it; click anywhere else to add a corner (it joins the nearest side); right-click
 a corner to delete it; `r` clears everything so you can click a new outline from scratch.
-Enter or `s` saves (to the video's `surfcut.yaml`); Esc or closing the window cancels. The zone should cover the water where
-people ride, not the deck or the flat water behind the wave.
+Enter or `s` saves (to the video's `surfcut.yaml`); Esc or closing the window cancels.
+
+How to draw it (Citywave Vilnius):
+
+1. Start at the two bottom corners of the frame.
+2. Go up each side to where the pool ledge meets the edge of the frame.
+3. Follow the ledges up and back to the back line.
+4. Close the back line halfway between the top of the wave and the back of the pool
+   (where the white water meets the blue wall), so people standing in the flat water
+   behind the wave are outside it.
+
+A person counts as riding while their feet are inside the zone.
 
 Detection is cached in `<output>/detections.json`, so re-running `run` with different
 ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.

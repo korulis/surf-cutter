@@ -9,18 +9,16 @@ from pathlib import Path
 import yaml
 
 # Wave-zone polygon in normalised (x, y) coordinates (0..1 of frame width/height).
-# Default fits the Citywave Vilnius tripod view: the water surface, excluding the
-# back ledge and the side decks where waiting surfers stand or sit.
+# Default fits the Citywave Vilnius tripod view (from the 2026-11-10 10:30 session):
+# bottom corners, up each side to where the pool ledge meets the frame edge, along
+# the ledges, and across the back halfway between the wave crest and the back wall.
 DEFAULT_ZONE = [
-    [0.15, 0.55],
-    [0.22, 0.50],
-    [0.65, 0.50],
-    [0.80, 0.55],
-    [0.95, 0.62],
-    [1.0, 0.68],
+    [0.2672, 0.3403],
+    [0.8187, 0.3292],
+    [0.9984, 0.4444],
     [1.0, 1.0],
-    [0.03, 1.0],
-    [0.09, 0.68],
+    [0.0, 1.0],
+    [0.0, 0.5875],
 ]
 
 
