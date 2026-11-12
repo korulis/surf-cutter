@@ -11,10 +11,10 @@ import yaml
 # Wave-zone polygon in normalised (x, y) coordinates (0..1 of frame width/height).
 # Default fits the Citywave Vilnius tripod view (from the 2026-11-10 10:30 session):
 # bottom corners, up each side to where the pool ledge meets the frame edge, along
-# the ledges, and across the back halfway between the wave crest and the back wall.
+# the ledges, and across the back along the top of the wave crest.
 DEFAULT_ZONE = [
-    [0.2672, 0.3403],
-    [0.8187, 0.3292],
+    [0.2459, 0.36],
+    [0.8496, 0.349],
     [0.9984, 0.4444],
     [1.0, 1.0],
     [0.0, 1.0],
@@ -41,7 +41,7 @@ class DetectionConfig:
 
 @dataclass
 class RideConfig:
-    pre_roll: float = 0.0
+    pre_roll: float = 1.0
     post_roll: float = 2.0
     gap_merge: float = 1.3
     min_duration: float = 1.5

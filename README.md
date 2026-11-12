@@ -4,7 +4,7 @@ Cuts a fixed-camera (tripod) wave-pool session video into one clip per ride, sor
 into a folder per surfer. Built for Citywave Vilnius but works for any standing wave
 with a fixed camera. Runs locally on a CPU, so it costs nothing to run.
 
-Each clip starts `pre_roll` seconds (default 2) before the surfer enters the wave and
+Each clip starts `pre_roll` seconds (default 1) before the surfer enters the wave and
 ends `post_roll` seconds (default 2) after they fall and get flushed out.
 
 ## Install
@@ -43,9 +43,10 @@ How to draw it (Citywave Vilnius):
 1. Start at the two bottom corners of the frame.
 2. Go up each side to where the pool ledge meets the edge of the frame.
 3. Follow the ledges up and back to the back line.
-4. Close the back line halfway between the top of the wave and the back of the pool
-   (where the white water meets the blue wall), so people standing in the flat water
-   behind the wave are outside it.
+4. Close the back line along the top of the wave crest. Not further back: the flat
+   water behind the wave is where waiting and fallen surfers stand all session. Not
+   lower: riders' feet reach a few percent below the crest. Jumps above the line are
+   fine, since a ride only ends after 1.3 s outside the zone.
 
 A person counts as riding while their feet are inside the zone.
 
