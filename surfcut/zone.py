@@ -8,8 +8,13 @@ to remove it.
 from __future__ import annotations
 
 import math
+import os
 
-import cv2
+# OpenCV's bundled Qt prints dozens of harmless font/locale warnings; keep the terminal clean.
+os.environ.setdefault("QT_LOGGING_RULES", "*.debug=false;*.warning=false;default.warning=false")
+os.environ.setdefault("QT_QPA_PLATFORM", "xcb")  # what Qt picks on GNOME anyway, minus the warning
+
+import cv2  # noqa: E402  (after the environment variable above)
 
 from .preview import draw_zone
 
@@ -101,7 +106,8 @@ def edit_zone(frame, initial: list) -> list | None:
                 pts.pop(i)
                 state["hover"] = None
 
-    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    # GUI_NORMAL: no Qt toolbar, status bar or right-click menu (right-click deletes a corner).
+    cv2.namedWindow(win, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO | cv2.WINDOW_GUI_NORMAL)
     cv2.setMouseCallback(win, on_mouse)
     try:
         while True:
