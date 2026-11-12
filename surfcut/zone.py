@@ -17,8 +17,8 @@ import cv2  # noqa: E402  (after the environment variable above)
 
 from .preview import draw_zone
 
-HELP = ("drag corner: move | click: add corner | right-click corner: delete | "
-        "r: start over | Enter: save | Esc: cancel")
+HELP = ("SAVE: Enter or s | cancel: Esc | drag corner: move | click: add corner | "
+        "right-click corner: delete | r: start over")
 GRAB = 0.02  # how close (fraction of image width) a click must be to grab a corner
 
 
@@ -116,7 +116,7 @@ def edit_zone(frame, initial: list) -> list | None:
             # Closed with the window's X button: treat as cancel (imshow would reopen it).
             if not _visible(win):
                 return None
-            if key in (13, 10) and len(pts) >= 3:
+            if key in (13, 10, ord("s")) and len(pts) >= 3:
                 return [[round(x / W, 4), round(y / H, 4)] for x, y in pts]
             if key == 27:
                 return None
