@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -78,10 +79,17 @@ def _command(video: str, c: Clip, out: Path, cfg: CutConfig) -> list[str]:
     return cmd
 
 
+# Exactly the names cut_clips writes (and the older plain ride_001.mp4). A clip the
+# user renamed, e.g. ..._ride_022_good_snaps.mp4, doesn't match and is kept.
+CLIP_NAME = re.compile(r"(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}_)?ride_\d{3,}\.mp4")
+
+
 def clean_old_clips(out_dir: Path) -> None:
-    """Remove clips from a previous cut so edits to rides.csv are reflected exactly."""
-    for f in [*out_dir.glob("*/ride_*.mp4"), *out_dir.glob("*/*_ride_*.mp4")]:
-        f.unlink()
+    """Remove clips from a previous cut so edits to rides.csv are reflected exactly.
+    Only the tool's own file names are removed; renamed clips stay."""
+    for f in out_dir.glob("*/*.mp4"):
+        if CLIP_NAME.fullmatch(f.name):
+            f.unlink()
     for d in out_dir.iterdir():
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()

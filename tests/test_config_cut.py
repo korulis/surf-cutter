@@ -5,7 +5,7 @@ import pytest
 
 from surfcut.cli import build_parser
 from surfcut.config import load_config, save_config
-from surfcut.cut import Clip, clip_name, folder_name, parse_time, read_csv, write_csv
+from surfcut.cut import Clip, clean_old_clips, clip_name, folder_name, parse_time, read_csv, write_csv
 from surfcut.rides import Ride
 from surfcut.video import start_from_metadata
 
@@ -120,3 +120,17 @@ def test_save_zone_creates_or_adds_section(tmp_path):
     save_zone(other, [[0, 0], [1, 0], [1, 1]])
     cfg = load_config(other)
     assert cfg.detection.zone == [[0, 0], [1, 0], [1, 1]] and cfg.surfers.count == 2
+
+
+def test_clean_old_clips_keeps_renamed_clips(tmp_path):
+    a, b = tmp_path / "20261110_surfer_1", tmp_path / "20261110_surfer_2_karolis"
+    a.mkdir(); b.mkdir()
+    (a / "2026-11-10-19-01-43_ride_001.mp4").touch()
+    (a / "ride_002.mp4").touch()
+    (b / "2026-11-10-19-05-59_ride_004.mp4").touch()
+    (b / "2026-11-10-19-15-48_ride_022_good_snaps.mp4").touch()
+    (tmp_path / "2026-11-10-19-01-43_ride_001.mp4").touch()  # top level: not a surfer folder
+    clean_old_clips(tmp_path)
+    assert not a.exists()  # emptied, so removed
+    assert sorted(f.name for f in b.iterdir()) == ["2026-11-10-19-15-48_ride_022_good_snaps.mp4"]
+    assert (tmp_path / "2026-11-10-19-01-43_ride_001.mp4").exists()
