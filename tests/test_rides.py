@@ -119,3 +119,10 @@ def test_far_rider_after_short_gap_is_new_ride():
     # Previous surfer last seen at x 0.8; next one drops in at x 0.2 1.4 s later.
     dets = track(1, 10, 20, x=0.8) + track(2, 21.4, 30, x=0.2)
     assert len(find_rides(dets, ZONE, 100, cfg)) == 2
+
+
+def test_boxes_cut_off_by_the_frame_bottom_are_ignored():
+    # a spectator by the camera: box runs off the bottom edge, "foot point" inside the zone
+    dets = [[t / 5, -1, 0.40, 0.55, 0.55, 0.99, 0.9] for t in range(50)]
+    assert len(find_rides(dets, ZONE, 100, CFG)) == 1
+    assert find_rides(dets, ZONE, 100, CFG, max_box_bottom=0.97) == []

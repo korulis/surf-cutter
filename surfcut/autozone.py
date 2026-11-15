@@ -200,7 +200,8 @@ def ride_counts(detections: list, sides: Sides, backs, duration: float, ride_cfg
     outer = polygon(sides, min(backs))
     dets = [d for d in detections if point_in_polygon(*foot_point(d[2:6]), outer)]
     return [len(find_rides(dets, polygon(sides, b), duration, ride_cfg,
-                           det_cfg.min_box_height, aspect, det_cfg.max_box_height))
+                           det_cfg.min_box_height, aspect, det_cfg.max_box_height,
+                           det_cfg.max_box_bottom))
             for b in backs]
 
 

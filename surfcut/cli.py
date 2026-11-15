@@ -55,7 +55,7 @@ def cmd_run(args) -> int:
     zone_image(args.video, zone, info["duration"] / 2, out / "zone.jpg")
     rides = find_rides(data["detections"], zone, info["duration"], cfg.ride,
                        cfg.detection.min_box_height, info["width"] / info["height"],
-                       cfg.detection.max_box_height)
+                       cfg.detection.max_box_height, cfg.detection.max_box_bottom)
     print(f"Found {len(rides)} rides.")
     if not rides:
         return 0

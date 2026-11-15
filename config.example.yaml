@@ -11,6 +11,7 @@ detection:
   decode_width: 1280       # frames are decoded at this width (also used for colour/re-ID crops)
   min_box_height: 0.0      # ignore person boxes shorter than this fraction of frame height
   max_box_height: 0.55     # ignore taller boxes (people walking in front of the camera)
+  max_box_bottom: 1.0      # 0.97: ignore boxes cut off by the frame bottom (spectators by the camera)
   # Wave zone: a person counts as riding when the bottom-centre of their box (their
   # feet) is inside it. "auto" finds it per video; `surfcut zone VIDEO` saves your own
   # polygon here instead, normalised (x, y) 0..1, e.g.

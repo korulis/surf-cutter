@@ -37,6 +37,10 @@ class DetectionConfig:
     min_box_height: float = 0.0
     # Ignore boxes taller than this: people walking right in front of the camera.
     max_box_height: float = 0.55
+    # Ignore boxes reaching below this (cut off by the frame bottom): their feet aren't in
+    # view, so the foot point means nothing. 0.97 drops spectators right by the camera
+    # (competitions); off by default, as on a low camera riders do reach the frame bottom.
+    max_box_bottom: float = 1.0
     # "auto": found per video from the pool image and the detections (autozone.py);
     # a list of points is your own zone and always wins.
     zone: list | str = "auto"
