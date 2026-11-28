@@ -109,8 +109,8 @@ def test_passerby_in_front_of_camera_ignored():
 
 
 def test_default_gap_bridges_short_detection_dropout():
-    cfg = RideConfig(pre_roll=0, post_roll=0)  # defaults: gap_merge 1.3
-    dets = track(1, 10, 20, x=0.3) + track(1, 21.2, 30, x=0.35)  # 1.2 s unseen in spray
+    cfg = RideConfig(pre_roll=0, post_roll=0)  # defaults: gap_merge 1.8
+    dets = track(1, 10, 20, x=0.3) + track(1, 21.6, 30, x=0.35)  # 1.6 s unseen in spray
     assert len(find_rides(dets, ZONE, 100, cfg)) == 1
 
 
@@ -126,3 +126,10 @@ def test_boxes_cut_off_by_the_frame_bottom_are_ignored():
     dets = [[t / 5, -1, 0.40, 0.55, 0.55, 0.99, 0.9] for t in range(50)]
     assert len(find_rides(dets, ZONE, 100, CFG)) == 1
     assert find_rides(dets, ZONE, 100, CFG, max_box_bottom=0.97) == []
+
+
+def test_default_gap_does_not_bridge_into_next_surfer():
+    # Next surfer drops in 2.0 s after the previous one was last seen, 0.24 frame widths away.
+    cfg = RideConfig(pre_roll=0, post_roll=0)
+    dets = track(1, 10, 20, x=0.5) + track(2, 22.0, 30, x=0.74)
+    assert len(find_rides(dets, ZONE, 100, cfg)) == 2

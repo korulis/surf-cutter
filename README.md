@@ -61,7 +61,7 @@ How to draw it by hand (Citywave Vilnius), which is also what the automatic zone
 4. Close the back line along the top of the wave crest. Not further back: the flat
    water behind the wave is where waiting and fallen surfers stand all session. Not
    lower: riders' feet reach a few percent below the crest. Jumps above the line are
-   fine, since a ride only ends after 1.3 s outside the zone.
+   fine, since a ride only ends after 1.8 s outside the zone.
 
 Detection is cached in `<output>/detections.json`, so re-running `run` with different
 ride, zone or surfer settings takes seconds. Pass `--redetect` to force it.
