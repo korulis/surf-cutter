@@ -10,14 +10,13 @@ ends `post_roll` seconds (default 2) after they fall and get flushed out.
 ## TL;DR
 
 ```bash
-# 1. Cut the whole session (detection is the slow part: about a third to half of the video length)
+# 1. Optional, for more precise cuts: draw the pool area (wave zone) by hand.
+#    Skip it and the zone is found automatically. Saved to ~/Videos/surfcut.yaml.
+.venv/bin/surfcut zone ~/Videos/session.mp4
+
+# 2. Cut the whole session (detection is the slow part: about a third to half of the video length)
 .venv/bin/surfcut run ~/Videos/session.mp4
 #    -> ~/Videos/session_rides/<date>_surfer_1/..._ride_001.mp4, ... one folder per surfer
-
-# 2. Look at session_rides/zone.jpg. If the wave zone is off, redraw it and rerun
-#    (detections are cached, so the rerun takes seconds)
-.venv/bin/surfcut zone ~/Videos/session.mp4
-.venv/bin/surfcut run ~/Videos/session.mp4
 
 # 3. Optional: name the surfers. Look at session_rides/surfers.jpg, then put one ride
 #    time per person in ~/Videos/surfcut.yaml and rerun:
@@ -45,6 +44,10 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 ## Use
 
 ```bash
+# Optional, for more precise cuts: draw the wave zone by hand first
+# (saved to surfcut.yaml next to the video; without it the zone is found automatically)
+.venv/bin/surfcut zone session.mp4
+
 # Full pipeline: detect -> sort by surfer -> cut
 .venv/bin/surfcut run session.mp4                 # output: session_rides/ next to the video
 .venv/bin/surfcut run session.mp4 -o ~/clips --pre 3 --post 2 --surfers 6
@@ -53,9 +56,6 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 .venv/bin/surfcut run session.mp4 --no-cut        # writes rides.csv + preview images only
 #   edit session_rides/rides.csv (delete false rides, adjust times, rename surfers)
 .venv/bin/surfcut cut session.mp4                 # cuts exactly what rides.csv says
-
-# Check or adjust the wave zone (saved to surfcut.yaml next to the video)
-.venv/bin/surfcut zone session.mp4
 ```
 
 ### The wave zone
