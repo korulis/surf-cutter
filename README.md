@@ -46,16 +46,16 @@ Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download o
 ```bash
 # Optional, for more precise cuts: draw the wave zone by hand first
 # (saved to surfcut.yaml next to the video; without it the zone is found automatically)
-.venv/bin/surfcut zone session.mp4
+.venv/bin/surfcut zone ~/Videos/session.mp4
 
 # Full pipeline: detect -> sort by surfer -> cut
-.venv/bin/surfcut run session.mp4                 # output: session_rides/ next to the video
-.venv/bin/surfcut run session.mp4 -o ~/clips --pre 3 --post 2 --surfers 6
+.venv/bin/surfcut run ~/Videos/session.mp4            # output: ~/Videos/session_rides/
+.venv/bin/surfcut run ~/Videos/session.mp4 -o ~/clips --pre 3 --post 2 --surfers 6
 
 # Review before cutting
-.venv/bin/surfcut run session.mp4 --no-cut        # writes rides.csv + preview images only
-#   edit session_rides/rides.csv (delete false rides, adjust times, rename surfers)
-.venv/bin/surfcut cut session.mp4                 # cuts exactly what rides.csv says
+.venv/bin/surfcut run ~/Videos/session.mp4 --no-cut   # writes rides.csv + preview images only
+#   edit ~/Videos/session_rides/rides.csv (delete false rides, adjust times, rename surfers)
+.venv/bin/surfcut cut ~/Videos/session.mp4            # cuts exactly what rides.csv says
 ```
 
 ### The wave zone
