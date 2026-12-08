@@ -76,7 +76,8 @@ session_rides/
   surfers.jpg          one row per surfer group, so you can see who is who
   20261109_surfer_1/2026-11-09-18-30-12_ride_001.mp4
   20261109_surfer_2/...
-  detections.json      detection cache
+  unsorted/            rides that match no surfer (passers-by, guests, camera setup)
+  detections.json      detection cache (+ detections_signatures.npy, detections_reid.npy)
 ```
 
 The `surfer` column in `rides.csv` is the folder name. Change it to a real name
@@ -86,6 +87,11 @@ with the date the video was recorded (from its metadata, else the file date), e.
 the wall-clock time the clip starts (recording start + time into the video). The
 recording start is read from the file name (Android: `20261110_103119664.mp4`), else
 the video's metadata; if it's wrong, set `cut.recording_start: "2026-11-09 18:30:00"`.
+
+Re-cutting removes only clips with the tool's own names, so a clip you renamed
+(`..._ride_019_best_snap.mp4`) is kept. To join a ride that was split in two (the
+detector lost the surfer for a moment), set the first row's `clip_end` to the second
+row's, delete the second row, and run `surfcut cut`.
 
 ## Who is who
 
@@ -100,7 +106,10 @@ clothing-colour grouping.
 
 ## Naming surfers
 
-Colour grouping gets most rides right but can't know names, and it struggles with
+Optional: without names, surfers still get their own folders (`surfer_1`, `surfer_2`, ...),
+which you can rename by hand afterwards.
+
+Automatic grouping gets most rides right but can't know names, and it can still mix up
 someone who looks different on some rides (lying on the board, hidden in spray) or
 two people dressed alike. Put the names in the video's `surfcut.yaml`, each with one
 or more times (mm:ss) that fall inside one of that person's rides:
@@ -132,7 +141,7 @@ Measured on a 4-core i7-8550U laptop (no GPU) with a 31-minute 720p HEVC video:
 
 | step | time |
 |---|---|
-| detection at `--sample-fps 5` | ~11 min (before 2026-11-12: 480 px, no re-ID; now measured below) |
+| detection at `--sample-fps 5` | ~11 min (measured before re-ID was added); a 17.5-min 720p H.264 video took ~7 min (2026-11-28) |
 | detection at 30 fps | roughly real time (~30 min) |
 | re-running with other ride/zone/surfer settings (cached) | ~20 s |
 | cutting 56 clips, `--mode reencode` | ~9 min |

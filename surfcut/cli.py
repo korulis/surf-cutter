@@ -147,7 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="detect rides, sort by surfer and cut clips")
     run.add_argument("video")
     run.add_argument("-o", "--output", help="output folder (default: <video>_rides next to the video)")
-    run.add_argument("-c", "--config", help="YAML config file (default: ./surfcut.yaml or ./config.yaml)")
+    run.add_argument("-c", "--config", help="YAML config file (default: surfcut.yaml or config.yaml next to the video, else in the current directory)")
     run.add_argument("--redetect", action="store_true", help="ignore cached detections")
     run.add_argument("--no-cut", action="store_true",
                      help="stop after writing rides.csv and previews, so you can review first")
@@ -164,7 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     zone = sub.add_parser("zone", help="draw the wave-zone polygon on a frame")
     zone.add_argument("video")
-    zone.add_argument("-c", "--config", help="config file to save the zone to (default: ./surfcut.yaml)")
+    zone.add_argument("-c", "--config", help="config file to save the zone to (default: the config next to the video, else a new surfcut.yaml there)")
     zone.add_argument("--at", type=float, default=60.0, help="frame time in seconds (default: 60)")
     zone.add_argument("--preview-only", action="store_true",
                       help="don't open a window, just write the zone preview image")
