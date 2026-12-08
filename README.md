@@ -15,7 +15,7 @@ python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 ```
 
-Requires `ffmpeg` and `ffprobe` on the PATH. The YOLO weights (~5 MB) download on first run.
+Requires [`ffmpeg`](https://ffmpeg.org/ffmpeg.html) and [`ffprobe`](https://ffmpeg.org/ffprobe.html) on the PATH (both come with [FFmpeg](https://ffmpeg.org/download.html); on Ubuntu: `sudo apt install ffmpeg`). The YOLO weights (~5 MB) download on first run.
 
 ## Use
 
