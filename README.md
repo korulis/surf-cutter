@@ -7,30 +7,6 @@ with a fixed camera. Runs locally on a CPU, so it costs nothing to run.
 Each clip starts `pre_roll` seconds (default 1) before the surfer enters the wave and
 ends `post_roll` seconds (default 2) after they fall and get flushed out.
 
-## TL;DR
-
-```bash
-# 1. Optional, for more precise cuts: draw the pool area (wave zone) by hand.
-#    Skip it and the zone is found automatically. Saved to ~/Videos/surfcut.yaml.
-.venv/bin/surfcut zone ~/Videos/session.mp4
-
-# 2. Cut the whole session (detection is the slow part: about a third to half of the video length)
-.venv/bin/surfcut run ~/Videos/session.mp4
-#    -> ~/Videos/session_rides/<date>_surfer_1/..._ride_001.mp4, ... one folder per surfer
-
-# 3. Optional: name the surfers. Look at session_rides/surfers.jpg, then put one ride
-#    time per person in ~/Videos/surfcut.yaml and rerun:
-#      surfers:
-#        people:
-#          Karolis: ["03:10"]
-#          Benas: ["05:00"]
-.venv/bin/surfcut run ~/Videos/session.mp4
-
-# 4. Optional: fix single rides by editing session_rides/rides.csv (delete a row,
-#    change times, join a split ride), then cut exactly what it says
-.venv/bin/surfcut cut ~/Videos/session.mp4
-```
-
 ## Install
 
 ```bash
