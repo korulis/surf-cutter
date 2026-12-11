@@ -67,6 +67,28 @@ def find_rides(detections: list, zone: list, duration: float, cfg: RideConfig,
         bx, by = foot_point(b)
         return math.hypot(ax - bx, (ay - by) / aspect)
 
+    def conf(idx: int) -> float:
+        return detections[idx][6] if len(detections[idx]) > 6 else 1.0
+
+    # Before linking, keep one box per person in each frame (most confident first):
+    # - a box within duplicate_distance of a kept box is the same person;
+    # - a much weaker box within one body height of a kept box is a fragment of that
+    #   person (arm, board, spray). Seen from close up these are further apart than
+    #   duplicate_distance.
+    # Left in, either can sit nearer a ride's last position than the real box and steal
+    # the link: the real box then starts a new ride, or a stale ride (a spectator seen a
+    # second ago) takes over the surfer. The confidence ratio keeps a passer-by's big
+    # box from wiping out a real rider next to it.
+    for t, dets in frames.items():
+        kept: list[tuple[Box, int]] = []
+        for box, idx in sorted(dets, key=lambda d: -conf(d[1])):
+            if not any(dist(k, box) <= cfg.duplicate_distance
+                       or (conf(idx) < cfg.fragment_conf_ratio * conf(ki)
+                           and dist(k, box) <= (k[3] - k[1]) / aspect)
+                       for k, ki in kept):
+                kept.append((box, idx))
+        frames[t] = kept
+
     rides: list[Ride] = []
     active: list[Ride] = []
     for t in sorted(frames):

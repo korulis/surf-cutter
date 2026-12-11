@@ -133,3 +133,31 @@ def test_default_gap_does_not_bridge_into_next_surfer():
     cfg = RideConfig(pre_roll=0, post_roll=0)
     dets = track(1, 10, 20, x=0.5) + track(2, 22.0, 30, x=0.74)
     assert len(find_rides(dets, ZONE, 100, cfg)) == 2
+
+
+def _box(t, fx, fy, h, conf, w=0.1):
+    return [t, -1, fx - w / 2, fy - h, fx + w / 2, fy, conf]
+
+
+def test_weak_fragment_next_to_close_up_rider_does_not_split_the_ride():
+    # Close camera (2026-12-11): a fast turn gives a weak fragment box behind the rider,
+    # nearer the last position than the real box; it used to steal the link and split
+    # the ride in two.
+    cfg = RideConfig(pre_roll=0, post_roll=0)
+    feet = [(0.17, 0.55)] * 10 + [(0.20, 0.56), (0.23, 0.56), (0.26, 0.60), (0.34, 0.61),
+                                  (0.44, 0.58), (0.53, 0.52), (0.61, 0.46), (0.68, 0.47),
+                                  (0.73, 0.48)]
+    dets = [_box(10 + i * 0.2, x, y, 0.28, 0.9) for i, (x, y) in enumerate(feet)]
+    dets.append(_box(12.6, 0.21, 0.59, 0.16, 0.22))  # fragment, same frame as (0.34, 0.61)
+    dets += [_box(13.8 + i * 0.2, 0.73 + i * 0.01, 0.48, 0.28, 0.9) for i in range(10)]
+    assert len(find_rides(dets, ZONE, 100, cfg)) == 1
+
+
+def test_passer_by_box_does_not_hide_rider_next_to_it():
+    # A big confident box of someone walking by the camera must not suppress a real rider
+    # within its body height when the rider's box isn't much weaker.
+    cfg = RideConfig(pre_roll=0, post_roll=0, min_duration=0.5)
+    rider = [_box(10 + i * 0.2, 0.72, 0.79, 0.11, 0.46) for i in range(10)]
+    walker = [_box(10 + i * 0.2, 0.85, 0.99, 0.34, 0.72, w=0.3) for i in range(10)]
+    rides = find_rides(rider + walker, ZONE, 100, cfg)
+    assert any(abs(b[0] + 0.05 - 0.72) < 1e-6 for r in rides for _, b, _ in r.samples)

@@ -35,6 +35,7 @@ ride:
   max_speed: 0.8
   max_link_distance: 0.5   # ...but never further than this (stops gluing on the next surfer)
   duplicate_distance: 0.1  # extra boxes this close to a matched surfer are duplicates
+  fragment_conf_ratio: 0.5 # a box under this x the confidence of one within a body height of it is a fragment
 
 surfers:
   enabled: true            # sort clips into one folder per surfer   (--sort-surfers no)

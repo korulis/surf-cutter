@@ -63,6 +63,9 @@ class RideConfig:
     # Extra boxes this close to an already-matched surfer in the same frame are
     # treated as duplicate detections of that surfer.
     duplicate_distance: float = 0.1
+    # A box with less than this fraction of the confidence of a box within one body
+    # height of it (same frame) is a fragment of that person and is dropped.
+    fragment_conf_ratio: float = 0.5
 
 
 @dataclass
